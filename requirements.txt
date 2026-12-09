@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+jinja2
+python-multipart
+python-dotenv
+authlib
+itsdangerous
+passlib[bcrypt]
+httpx
+keras>=3.10.0
+tensorflow
+numpy
