@@ -1,0 +1,27 @@
+<div class="set-row grid grid-cols-12 gap-2 items-center">
+    <div class="col-span-2 text-xs font-semibold text-slate-400 pl-2">
+        Set
+    </div>
+    <div class="col-span-3">
+        <input type="number" step="0.5" min="0" name="weight_{{ block_id }}" placeholder="kg" required
+               value="{{ set_item.weight_kg if set_item else '' }}"
+               class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+    </div>
+    <div class="col-span-3">
+        <input type="number" min="1" name="reps_{{ block_id }}" placeholder="Reps" required
+               value="{{ set_item.reps if set_item else '' }}"
+               class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+    </div>
+    <div class="col-span-3">
+        <input type="number" step="0.5" min="1" max="10" name="rpe_{{ block_id }}" placeholder="RPE"
+               value="{{ set_item.rpe if set_item and set_item.rpe is not none else '' }}"
+               class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+    </div>
+    <div class="col-span-1 flex justify-end">
+        <button type="button" onclick="this.closest('.set-row').remove()"
+                title="Remove set"
+                class="text-slate-500 hover:text-rose-400 text-sm px-2 py-1 rounded">
+            &times;
+        </button>
+    </div>
+</div>

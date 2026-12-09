@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ workout.title }} — FitVision{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-100">Edit Workout</h1>
+            <p class="text-sm text-slate-400">
+                Logged on {{ workout.performed_at.strftime('%b %d, %Y at %H:%M') }}
+            </p>
+        </div>
+        <a href="/workouts" class="text-sm text-slate-400 hover:text-white transition">
+            &larr; Cancel &amp; Back
+        </a>
+    </div>
+
+    <form action="/workouts/{{ workout.id }}/edit" method="post"
+          class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Session Title</label>
+                <input type="text" name="title" value="{{ workout.title }}" required
+                       class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm font-medium" />
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Session Notes (Optional)</label>
+                <input type="text" name="notes" value="{{ workout.notes or '' }}"
+                       class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+            </div>
+        </div>
+
+        <!-- Pre-populated Exercise Cards -->
+        <div id="exercises-container" class="space-y-4">
+            {% for group in exercise_groups %}
+                {% set block_id = group.block_id %}
+                {% set exercise_name = group.exercise_name %}
+                {% set existing_sets = group.sets %}
+                {% include "_exercise_block.html" %}
+            {% endfor %}
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="button"
+                    hx-get="/workouts/partials/exercise-block"
+                    hx-target="#exercises-container"
+                    hx-swap="beforeend"
+                    class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-medium transition">
+                + Add Exercise
+            </button>
+            <button type="submit"
+                    class="sm:ml-auto px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold transition">
+                Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

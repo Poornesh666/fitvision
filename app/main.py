@@ -13,6 +13,7 @@ from app.ml.predictor import CaloriePredictor
 from app.models import User, BodyMeasurement, WorkoutSession
 from app.routers import auth, measurements
 from app.security import NotAuthenticatedException, get_current_user
+from app.routers import auth, measurements, workouts
 
 load_dotenv()
 
@@ -57,6 +58,7 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 app.include_router(auth.router)
 app.include_router(measurements.router)
+app.include_router(workouts.router)
 
 
 @app.get("/")
