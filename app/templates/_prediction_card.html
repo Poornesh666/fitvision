@@ -1,0 +1,32 @@
+<div class="mt-5 p-5 rounded-xl bg-slate-950 border border-emerald-500/40 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">
+                Neural Network Output ({{ daily_calories }} kcal &bull; {{ protein_g }}g protein)
+            </p>
+            <p class="text-2xl font-bold text-white mt-1">
+                Predicted Weight Change:
+                <span class="{{ 'text-emerald-400' if direct_prediction >= 0 else 'text-sky-400' }}">
+                    {{ '%+.2f kg'|format(direct_prediction) }}
+                </span>
+            </p>
+        </div>
+        <span class="text-xs text-slate-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+            Keras Sequential (7-Feature Batch)
+        </span>
+    </div>
+
+    <div>
+        <p class="text-xs text-slate-400 mb-2">Simulated weight change across calorie intake levels:</p>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+            {% for point in sweep %}
+            <div class="p-2.5 rounded-lg border {{ 'border-emerald-500 bg-emerald-500/10' if point.calories == daily_calories else 'border-slate-800 bg-slate-900' }}">
+                <div class="text-slate-400">{{ point.calories }} kcal</div>
+                <div class="font-semibold text-white mt-0.5">
+                    {{ '%+.2f kg'|format(point.predicted_value) }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>

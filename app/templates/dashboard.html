@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FitVision{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-100">Welcome back, {{ user.full_name }}</h1>
+        <p class="text-sm text-slate-400 mt-1">Signed in via {{ user.oauth_provider }} &bull; {{ user.email }}</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Latest Weight</p>
+            <p class="text-2xl font-bold text-white mt-2">
+                {{ (latest_measurement.weight_kg ~ ' kg') if latest_measurement else 'No data' }}
+            </p>
+            <a href="/measurements" class="inline-block text-xs text-emerald-400 hover:underline mt-3">
+                Log body metrics &rarr;
+            </a>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-400">AI Calorie Target</p>
+            <p class="text-2xl font-bold text-emerald-400 mt-2">
+                {{ (latest_measurement.predicted_calories ~ ' kcal') if latest_measurement and latest_measurement.predicted_calories else 'Pending wiring' }}
+            </p>
+            <a href="/measurements" class="inline-block text-xs text-slate-400 hover:text-emerald-400 mt-3">
+                Estimate from biometrics &rarr;
+            </a>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Workouts Logged</p>
+            <p class="text-2xl font-bold text-white mt-2">{{ total_workouts }}</p>
+            <a href="/workouts" class="inline-block text-xs text-emerald-400 hover:underline mt-3">
+                Start workout session &rarr;
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Body Measurements — FitVision{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-100">Body Measurements</h1>
+            <p class="text-sm text-slate-400">Track biometrics and major muscle group circumferences (cm)</p>
+        </div>
+        {% if latest %}
+        <div class="flex gap-4 text-sm">
+            <div class="bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
+                <span class="text-slate-400">Current Weight:</span>
+                <span class="font-semibold text-white">{{ latest.weight_kg }} kg</span>
+                {% if weight_delta is not none %}
+                <span class="ml-1 text-xs {{ 'text-emerald-400' if weight_delta <= 0 else 'text-amber-400' }}">
+                    ({{ '%+.1f'|format(weight_delta) }} kg)
+                </span>
+                {% endif %}
+            </div>
+            {% if latest.waist_cm %}
+            <div class="bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
+                <span class="text-slate-400">Waist:</span>
+                <span class="font-semibold text-white">{{ latest.waist_cm }} cm</span>
+                {% if waist_delta is not none %}
+                <span class="ml-1 text-xs {{ 'text-emerald-400' if waist_delta <= 0 else 'text-amber-400' }}">
+                    ({{ '%+.1f'|format(waist_delta) }} cm)
+                </span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- AI Calorie & Progress Simulator (HTMX) -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-emerald-400 mb-1">
+            AI Calorie &amp; Progress Simulator
+        </h2>
+        <p class="text-xs text-slate-400 mb-4">
+            Powered by your trained Keras model across all 7 lifestyle and biometric inputs
+        </p>
+
+        <form hx-post="/measurements/predict"
+              hx-target="#prediction-result"
+              hx-swap="innerHTML"
+              class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Planned Calories (kcal)</label>
+                <input type="number" name="daily_calories" value="2500" step="50" required
+                       class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Protein Intake (g)</label>
+                <input type="number" name="protein_g" value="150" required
+                       class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Sleep Duration (hrs)</label>
+                <input type="number" step="0.5" name="sleep_hours" value="7.5" required
+                       class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Activity Level</label>
+                <select name="activity_level" required
+                        class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm">
+                    <option value="sedentary">Sedentary</option>
+                    <option value="lightly_active">Lightly Active</option>
+                    <option value="moderately_active" selected>Moderately Active</option>
+                    <option value="very_active">Very Active</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Weight (kg)</label>
+                <input type="number" step="0.1" name="weight_kg" required
+                       value="{{ latest.weight_kg if latest else 75.0 }}"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Age</label>
+                <input type="number" name="age" required
+                       value="{{ latest.age if latest else 24 }}"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1">Gender</label>
+                <select name="sex" required
+                        class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm">
+                    <option value="male" {{ 'selected' if not latest or latest.sex == 'male' else '' }}>Male</option>
+                    <option value="female" {{ 'selected' if latest and latest.sex == 'female' else '' }}>Female</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button type="submit"
+                        class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2 px-4 rounded-lg transition text-sm">
+                    Run AI Prediction
+                </button>
+            </div>
+        </form>
+
+        <div id="prediction-result"></div>
+    </div>
+
+    <!-- Log New Check-In Form -->
+    <form action="/measurements" method="post"
+          class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-emerald-400 mb-3">
+                Core Biometrics (Required)
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Age</label>
+                    <input type="number" name="age" min="13" max="100" required
+                           value="{{ latest.age if latest else '' }}"
+                           class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Sex</label>
+                    <select name="sex" required
+                            class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm">
+                        <option value="male" {{ 'selected' if latest and latest.sex == 'male' else '' }}>Male</option>
+                        <option value="female" {{ 'selected' if latest and latest.sex == 'female' else '' }}>Female</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Weight (kg)</label>
+                    <input type="number" step="0.1" name="weight_kg" required
+                           value="{{ latest.weight_kg if latest else '' }}"
+                           class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Height (cm)</label>
+                    <input type="number" step="0.1" name="height_cm" required
+                           value="{{ latest.height_cm if latest else '' }}"
+                           class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-5">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-3">
+                Major Muscle Groups (cm — Optional)
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {% set muscle_fields = [
+                    ("neck_cm", "Neck"),
+                    ("shoulders_cm", "Shoulders"),
+                    ("chest_cm", "Chest"),
+                    ("waist_cm", "Waist"),
+                    ("hips_cm", "Hips"),
+                    ("biceps_left_cm", "Left Bicep"),
+                    ("biceps_right_cm", "Right Bicep"),
+                    ("forearm_cm", "Forearm"),
+                    ("thigh_left_cm", "Left Thigh"),
+                    ("thigh_right_cm", "Right Thigh"),
+                    ("calf_left_cm", "Left Calf"),
+                    ("calf_right_cm", "Right Calf")
+                ] %}
+                {% for field_name, label in muscle_fields %}
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">{{ label }} (cm)</label>
+                    <input type="number" step="0.1" name="{{ field_name }}" placeholder="—"
+                           class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit"
+                    class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-6 py-2.5 rounded-lg transition text-sm">
+                Save Check-In
+            </button>
+        </div>
+    </form>
+
+    <!-- Measurement History Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800">
+            <h2 class="font-semibold text-slate-200">Check-In History</h2>
+        </div>
+        {% if history %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+                    <tr>
+                        <th class="px-4 py-3">Date</th>
+                        <th class="px-4 py-3">Weight</th>
+                        <th class="px-4 py-3">Chest</th>
+                        <th class="px-4 py-3">Waist</th>
+                        <th class="px-4 py-3">Biceps (L/R)</th>
+                        <th class="px-4 py-3">Thighs (L/R)</th>
+                        <th class="px-4 py-3">Calves (L/R)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800 text-slate-300">
+                    {% for row in history %}
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="px-4 py-3 font-medium text-white">{{ row.recorded_at.strftime('%Y-%m-%d') }}</td>
+                        <td class="px-4 py-3">{{ row.weight_kg }} kg</td>
+                        <td class="px-4 py-3">{{ row.chest_cm or '—' }}</td>
+                        <td class="px-4 py-3">{{ row.waist_cm or '—' }}</td>
+                        <td class="px-4 py-3">{{ row.biceps_left_cm or '—' }} / {{ row.biceps_right_cm or '—' }}</td>
+                        <td class="px-4 py-3">{{ row.thigh_left_cm or '—' }} / {{ row.thigh_right_cm or '—' }}</td>
+                        <td class="px-4 py-3">{{ row.calf_left_cm or '—' }} / {{ row.calf_right_cm or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="p-6 text-sm text-slate-400">No measurements logged yet. Add your baseline stats above.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

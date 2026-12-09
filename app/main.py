@@ -2,15 +2,16 @@ import os
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, Depends
-from fastapi.responses import RedirectResponse, HTMLResponse
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlmodel import Session, select
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.database import create_db_and_tables
+from app.database import create_db_and_tables, get_session
 from app.ml.predictor import CaloriePredictor
-from app.models import User
-from app.routers import auth
+from app.models import User, BodyMeasurement, WorkoutSession
+from app.routers import auth, measurements
 from app.security import NotAuthenticatedException, get_current_user
 
 load_dotenv()
@@ -55,6 +56,7 @@ os.makedirs("app/static/uploads", exist_ok=True)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 app.include_router(auth.router)
+app.include_router(measurements.router)
 
 
 @app.get("/")
@@ -62,27 +64,32 @@ def root():
     return RedirectResponse(url="/dashboard", status_code=303)
 
 
-@app.get("/dashboard", response_class=HTMLResponse)
-def dashboard(request: Request, user: User = Depends(get_current_user)):
-    # Temporary placeholder until we wire up live stats in Milestone 4
-    html = f"""
-    <div class='bg-slate-900 border border-slate-800 rounded-xl p-6'>
-        <h1 class='text-2xl font-bold text-emerald-400'>Welcome, {user.full_name}</h1>
-        <p class='text-slate-400 mt-1'>Signed in via <span class='text-slate-200 font-medium'>{user.oauth_provider}</span> ({user.email})</p>
-    </div>
-    """
+@app.get("/dashboard")
+def dashboard(
+    request: Request,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    latest_measurement = session.exec(
+        select(BodyMeasurement)
+        .where(BodyMeasurement.user_id == user.id)
+        .order_by(BodyMeasurement.recorded_at.desc())
+    ).first()
+
+    total_workouts = len(
+        session.exec(
+            select(WorkoutSession.id).where(WorkoutSession.user_id == user.id)
+        ).all()
+    )
+
     return templates.TemplateResponse(
         request,
-        "base.html",
-        {"user": user},
-    ) if False else HTMLResponse(
-        f"""<!DOCTYPE html><html><head><script src='https://cdn.tailwindcss.com'></script></head>
-        <body class='bg-slate-950 text-slate-100 p-8'>
-            {html}
-            <form action='/auth/logout' method='post' class='mt-4'>
-                <button class='px-4 py-2 bg-slate-800 rounded-lg text-sm hover:bg-slate-700'>Logout</button>
-            </form>
-        </body></html>"""
+        "dashboard.html",
+        {
+            "user": user,
+            "latest_measurement": latest_measurement,
+            "total_workouts": total_workouts,
+        },
     )
 
 
