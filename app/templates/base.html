@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}FitVision{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+    {% if user %}
+    <nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <a href="/dashboard" class="text-xl font-bold tracking-tight text-emerald-400">
+                FitVision
+            </a>
+            <div class="flex items-center gap-6 text-sm font-medium text-slate-300">
+                <a href="/dashboard" class="hover:text-emerald-400 transition">Dashboard</a>
+                <a href="/workouts" class="hover:text-emerald-400 transition">Workouts</a>
+                <a href="/measurements" class="hover:text-emerald-400 transition">Body &amp; Calories</a>
+                <a href="/form-check" class="hover:text-emerald-400 transition">Form AI</a>
+                <form action="/auth/logout" method="post" class="inline">
+                    <button type="submit" class="text-slate-400 hover:text-rose-400 transition">
+                        Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
