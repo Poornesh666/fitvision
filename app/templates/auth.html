@@ -1,80 +1,91 @@
 {% extends "base.html" %}
-{% block title %}Sign In — FitVision{% endblock %}
+{% block title %}Sign in — FitVision{% endblock %}
 
 {% block content %}
-<div class="max-w-md mx-auto mt-10 bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl">
-    <div class="text-center mb-6">
-        <h1 class="text-2xl font-bold text-emerald-400">FitVision</h1>
-        <p class="text-slate-400 text-sm mt-1">Track lifts, body metrics, and AI nutrition targets</p>
-    </div>
-
-    {% if error %}
-    <div class="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
-        {{ error }}
-    </div>
-    {% endif %}
-
-    <!-- Google OAuth2 Button -->
-    <a href="/auth/google"
-       class="w-full flex items-center justify-center gap-3 bg-white text-slate-900 font-semibold py-2.5 px-4 rounded-lg hover:bg-slate-100 transition">
-        <svg class="w-5 h-5" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
-        </svg>
-        Continue with Google
-    </a>
-
-    <div class="relative my-6">
-        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-800"></div></div>
-        <div class="relative flex justify-center text-xs uppercase"><span class="bg-slate-900 px-2 text-slate-500">Or with email</span></div>
-    </div>
-
-    <!-- Sign In Form -->
-    <form action="/auth/login" method="post" class="space-y-4">
-        <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Email</label>
-            <input type="email" name="email" required
-                   class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
-        </div>
-        <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
-            <input type="password" name="password" required
-                   class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
-        </div>
-        <button type="submit"
-                class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 rounded-lg transition">
-            Sign In
+<div class="max-w-sm mx-auto mt-10">
+    <div class="flex justify-end mb-3">
+        <button type="button" onclick="toggleTheme()" aria-label="Toggle theme"
+                class="p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
         </button>
-    </form>
+    </div>
 
-    <!-- New Account Registration -->
-    <details class="mt-6 border-t border-slate-800 pt-4">
-        <summary class="text-sm text-emerald-400 cursor-pointer hover:underline text-center">
-            New here? Create an email account
-        </summary>
-        <form action="/auth/register" method="post" class="space-y-3 mt-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-7 shadow-sm">
+        <div class="mb-6">
+            <h1 class="text-xl font-bold text-zinc-900 dark:text-white">Sign in to FitVision</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Log workouts, body metrics, and daily calorie targets.</p>
+        </div>
+
+        {% if error %}
+        <div class="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <a href="/auth/google"
+           class="w-full flex items-center justify-center gap-2.5 bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 font-medium text-sm py-2.5 px-4 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            Continue with Google
+        </a>
+
+        <div class="relative my-5">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-zinc-200 dark:border-zinc-800"></div></div>
+            <div class="relative flex justify-center text-xs"><span class="bg-white dark:bg-zinc-900 px-2 text-zinc-400">or</span></div>
+        </div>
+
+        <form action="/auth/login" method="post" class="space-y-3.5">
             <div>
-                <label class="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
-                <input type="text" name="full_name" required
-                       class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-slate-400 mb-1">Email</label>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email</label>
                 <input type="email" name="email" required
-                       class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
             </div>
             <div>
-                <label class="block text-xs font-medium text-slate-400 mb-1">Password (min 8 chars)</label>
-                <input type="password" name="password" minlength="8" required
-                       class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Password</label>
+                <input type="password" name="password" required
+                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
             </div>
             <button type="submit"
-                    class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2.5 rounded-lg transition">
-                Create Account
+                    class="w-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-sm py-2.5 rounded-lg transition">
+                Sign in
             </button>
         </form>
-    </details>
+
+        <details class="mt-5 border-t border-zinc-200 dark:border-zinc-800 pt-4">
+            <summary class="text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer hover:text-zinc-900 dark:hover:text-white text-center font-medium">
+                Don't have an account? Create one
+            </summary>
+            <form action="/auth/register" method="post" class="space-y-3 mt-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Full Name</label>
+                    <input type="text" name="full_name" required
+                           class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email</label>
+                    <input type="email" name="email" required
+                           class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Password (min 8 chars)</label>
+                    <input type="password" name="password" minlength="8" required
+                           class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
+                </div>
+                <button type="submit"
+                        class="w-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white border border-zinc-300 dark:border-zinc-700 font-medium text-sm py-2 rounded-lg transition">
+                    Create account
+                </button>
+            </form>
+        </details>
+    </div>
 </div>
 {% endblock %}

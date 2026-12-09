@@ -3,28 +3,26 @@
 
 {% block content %}
 <div class="space-y-8">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-100">Workout Logger</h1>
-        <p class="text-sm text-slate-400">Log exercises, sets, weight, and RPE — Hevy style</p>
+    <div class="border-b border-zinc-200 dark:border-zinc-800 pb-5">
+        <h1 class="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Workout Logger</h1>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Record exercises, sets, load, and RPE.</p>
     </div>
 
-    <!-- Active Workout Session Form -->
     <form action="/workouts" method="post"
-          class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label class="block text-xs text-slate-400 mb-1">Session Title</label>
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Session Title</label>
                 <input type="text" name="title" placeholder="e.g., Push Day A" required
-                       class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm font-medium" />
+                       class="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm font-medium" />
             </div>
             <div>
-                <label class="block text-xs text-slate-400 mb-1">Session Notes (Optional)</label>
-                <input type="text" name="notes" placeholder="Felt strong on top sets..."
-                       class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:outline-none text-sm" />
+                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Notes (Optional)</label>
+                <input type="text" name="notes" placeholder="Session notes..."
+                       class="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
             </div>
         </div>
 
-        <!-- Exercise Cards Container -->
         <div id="exercises-container" class="space-y-4">
             {% set block_id = initial_block_id %}
             {% set exercise_name = none %}
@@ -37,60 +35,58 @@
                     hx-get="/workouts/partials/exercise-block"
                     hx-target="#exercises-container"
                     hx-swap="beforeend"
-                    class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-medium transition">
+                    class="px-4 py-2 rounded-lg bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-sm font-medium transition">
                 + Add Exercise
             </button>
             <button type="submit"
-                    class="sm:ml-auto px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold transition">
+                    class="sm:ml-auto px-5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-sm font-medium transition">
                 Finish &amp; Save Workout
             </button>
         </div>
     </form>
 
-    <!-- Past Workout Sessions (Grouped by Exercise) -->
     <div class="space-y-4">
-        <h2 class="text-lg font-semibold text-slate-200">Recent Workouts</h2>
+        <h2 class="text-base font-semibold text-zinc-900 dark:text-white">Recent Workouts</h2>
 
         {% if past_sessions %}
             {% for workout in past_sessions %}
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3">
+            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-3">
                     <div>
-                        <h3 class="font-bold text-white text-base">{{ workout.title }}</h3>
+                        <h3 class="font-semibold text-zinc-900 dark:text-white text-base">{{ workout.title }}</h3>
                         {% if workout.notes %}
-                        <p class="text-xs text-slate-400 mt-0.5">{{ workout.notes }}</p>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ workout.notes }}</p>
                         {% endif %}
                     </div>
-                    <div class="flex items-center gap-3">
-                        <span class="text-xs text-slate-400">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xs text-zinc-400">
                             {{ workout.performed_at.strftime('%b %d, %Y &bull; %H:%M')|safe }}
                         </span>
                         <a href="/workouts/{{ workout.id }}/edit"
-                           class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                           class="text-xs px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition">
                             Edit
                         </a>
                         <form action="/workouts/{{ workout.id }}/delete" method="post"
                               onsubmit="return confirm('Delete this workout and all its sets?');"
                               class="inline">
                             <button type="submit"
-                                    class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition">
+                                    class="text-xs px-2.5 py-1 rounded border border-red-200 dark:border-red-900 bg-white dark:bg-zinc-950 hover:bg-red-50 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 transition">
                                 Delete
                             </button>
                         </form>
                     </div>
                 </div>
 
-                <!-- Jinja2 groupby groups normalized WorkoutSet rows under each exercise -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {% for exercise_name, ex_sets in workout.sets|groupby('exercise_name') %}
-                    <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-3.5">
-                        <p class="text-sm font-semibold text-emerald-400 mb-2">{{ exercise_name }}</p>
-                        <div class="space-y-1 text-xs text-slate-300">
+                    <div class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800 rounded-lg p-3.5">
+                        <p class="text-sm font-semibold text-zinc-900 dark:text-white mb-2">{{ exercise_name }}</p>
+                        <div class="space-y-1 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
                             {% for s in ex_sets %}
-                            <div class="flex justify-between py-0.5 border-b border-slate-900 last:border-0">
-                                <span class="text-slate-500">Set {{ s.set_number }}</span>
-                                <span class="font-medium text-white">{{ s.weight_kg }} kg &times; {{ s.reps }} reps</span>
-                                <span class="text-slate-400">{{ ('RPE ' ~ s.rpe) if s.rpe else '' }}</span>
+                            <div class="flex justify-between py-1 border-b border-zinc-200/60 dark:border-zinc-800 last:border-0">
+                                <span class="text-zinc-400 dark:text-zinc-500">Set {{ s.set_number }}</span>
+                                <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ s.weight_kg }} kg &times; {{ s.reps }} reps</span>
+                                <span class="text-zinc-500 dark:text-zinc-400">{{ ('RPE ' ~ s.rpe) if s.rpe else '' }}</span>
                             </div>
                             {% endfor %}
                         </div>
@@ -100,8 +96,8 @@
             </div>
             {% endfor %}
         {% else %}
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-sm text-slate-400">
-                No workouts logged yet. Add your sets above to start tracking progressive overload.
+            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 text-xs text-zinc-500 dark:text-zinc-400">
+                No workouts logged yet. Add your sets above to start tracking.
             </div>
         {% endif %}
     </div>

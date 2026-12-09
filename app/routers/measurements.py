@@ -17,6 +17,22 @@ def parse_optional_float(raw_value: str | None) -> float | None:
     return float(raw_value)
 
 
+def _get_owned_measurement(
+    measurement_id: int,
+    user_id: int,
+    session: Session,
+) -> BodyMeasurement:
+    entry = session.exec(
+        select(BodyMeasurement).where(
+            BodyMeasurement.id == measurement_id,
+            BodyMeasurement.user_id == user_id,
+        )
+    ).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="Check-in not found.")
+    return entry
+
+
 @router.get("")
 def measurements_page(
     request: Request,
@@ -56,34 +72,34 @@ def measurements_page(
     )
 
 
-@router.post("/predict")
-def predict_calories_htmx(
+@router.post("/estimate")
+def estimate_goal_calories_htmx(
     request: Request,
     age: int = Form(...),
     sex: str = Form(...),
     weight_kg: float = Form(...),
-    daily_calories: float = Form(...),
-    protein_g: float = Form(...),
-    sleep_hours: float = Form(...),
+    height_cm: float = Form(...),
     activity_level: str = Form(...),
+    goal: str = Form(...),
+    sleep_hours: float = Form(7.5),
     user: User = Depends(get_current_user),
 ):
     predictor = request.app.state.calorie_predictor
     if predictor is None:
         raise HTTPException(status_code=503, detail="ML model is currently unavailable.")
 
-    direct_prediction = predictor.predict_outcome(
-        daily_calories=daily_calories,
-        protein_g=protein_g,
-        sleep_hours=sleep_hours,
-        weight_kg=weight_kg,
+    result = predictor.estimate_from_demographics(
         age=age,
         sex=sex,
+        weight_kg=weight_kg,
+        height_cm=height_cm,
         activity_level=activity_level,
+        goal=goal,
+        sleep_hours=sleep_hours,
     )
 
     sweep = predictor.simulate_calorie_options(
-        protein_g=protein_g,
+        protein_g=result["recommended_protein"],
         sleep_hours=sleep_hours,
         weight_kg=weight_kg,
         age=age,
@@ -95,9 +111,12 @@ def predict_calories_htmx(
         request,
         "_prediction_card.html",
         {
-            "daily_calories": int(daily_calories),
-            "protein_g": int(protein_g),
-            "direct_prediction": direct_prediction,
+            "daily_calories": result["recommended_kcal"],
+            "protein_g": result["recommended_protein"],
+            "direct_prediction": result["predicted_weight_change"],
+            "bmr": result["bmr"],
+            "tdee": result["tdee"],
+            "goal_label": result["goal_label"],
             "sweep": sweep,
         },
     )
@@ -147,5 +166,78 @@ def log_measurement(
     )
     session.add(entry)
     session.commit()
+    return RedirectResponse(url="/measurements", status_code=303)
 
+
+@router.get("/{measurement_id}/edit")
+def edit_measurement_page(
+    request: Request,
+    measurement_id: int,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    entry = _get_owned_measurement(measurement_id, user.id, session)
+    return templates.TemplateResponse(
+        request,
+        "edit_measurement.html",
+        {"user": user, "entry": entry},
+    )
+
+
+@router.post("/{measurement_id}/edit")
+def update_measurement(
+    measurement_id: int,
+    age: int = Form(...),
+    sex: str = Form(...),
+    weight_kg: float = Form(...),
+    height_cm: float = Form(...),
+    predicted_calories: str | None = Form(None),
+    neck_cm: str | None = Form(None),
+    shoulders_cm: str | None = Form(None),
+    chest_cm: str | None = Form(None),
+    waist_cm: str | None = Form(None),
+    hips_cm: str | None = Form(None),
+    biceps_left_cm: str | None = Form(None),
+    biceps_right_cm: str | None = Form(None),
+    forearm_cm: str | None = Form(None),
+    thigh_left_cm: str | None = Form(None),
+    thigh_right_cm: str | None = Form(None),
+    calf_left_cm: str | None = Form(None),
+    calf_right_cm: str | None = Form(None),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    entry = _get_owned_measurement(measurement_id, user.id, session)
+    entry.age = age
+    entry.sex = sex.lower()
+    entry.weight_kg = weight_kg
+    entry.height_cm = height_cm
+    entry.predicted_calories = parse_optional_float(predicted_calories)
+    entry.neck_cm = parse_optional_float(neck_cm)
+    entry.shoulders_cm = parse_optional_float(shoulders_cm)
+    entry.chest_cm = parse_optional_float(chest_cm)
+    entry.waist_cm = parse_optional_float(waist_cm)
+    entry.hips_cm = parse_optional_float(hips_cm)
+    entry.biceps_left_cm = parse_optional_float(biceps_left_cm)
+    entry.biceps_right_cm = parse_optional_float(biceps_right_cm)
+    entry.forearm_cm = parse_optional_float(forearm_cm)
+    entry.thigh_left_cm = parse_optional_float(thigh_left_cm)
+    entry.thigh_right_cm = parse_optional_float(thigh_right_cm)
+    entry.calf_left_cm = parse_optional_float(calf_left_cm)
+    entry.calf_right_cm = parse_optional_float(calf_right_cm)
+
+    session.add(entry)
+    session.commit()
+    return RedirectResponse(url="/measurements", status_code=303)
+
+
+@router.post("/{measurement_id}/delete")
+def delete_measurement(
+    measurement_id: int,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    entry = _get_owned_measurement(measurement_id, user.id, session)
+    session.delete(entry)
+    session.commit()
     return RedirectResponse(url="/measurements", status_code=303)

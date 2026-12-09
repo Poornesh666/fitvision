@@ -2,41 +2,167 @@
 {% block title %}Dashboard — FitVision{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-100">Welcome back, {{ user.full_name }}</h1>
-        <p class="text-sm text-slate-400 mt-1">Signed in via {{ user.oauth_provider }} &bull; {{ user.email }}</p>
+{% set w_labels = weight_labels | default([]) %}
+{% set w_values = weight_values | default([]) %}
+
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-5">
+        <div>
+            <h1 class="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Overview</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Signed in as {{ user.full_name }} ({{ user.email }})</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+            <a href="/measurements"
+               class="px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-sm font-medium transition">
+                Log Check-In
+            </a>
+            <a href="/workouts"
+               class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-sm font-medium transition">
+                + New Workout
+            </a>
+        </div>
     </div>
 
-    <!-- KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <p class="text-xs uppercase tracking-wider text-slate-400">Latest Weight</p>
-            <p class="text-2xl font-bold text-white mt-2">
+    <!-- Stat Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
+            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Current Weight</p>
+            <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
                 {{ (latest_measurement.weight_kg ~ ' kg') if latest_measurement else 'No data' }}
             </p>
-            <a href="/measurements" class="inline-block text-xs text-emerald-400 hover:underline mt-3">
-                Log body metrics &rarr;
+            <a href="/measurements" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-3 underline underline-offset-2">
+                Update body metrics
             </a>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <p class="text-xs uppercase tracking-wider text-slate-400">AI Calorie Target</p>
-            <p class="text-2xl font-bold text-emerald-400 mt-2">
-                {{ (latest_measurement.predicted_calories ~ ' kcal') if latest_measurement and latest_measurement.predicted_calories else 'Pending wiring' }}
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
+            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Target Daily Calories</p>
+            <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
+                {{ (latest_measurement.predicted_calories|int ~ ' kcal') if latest_measurement and latest_measurement.predicted_calories else 'Not set' }}
             </p>
-            <a href="/measurements" class="inline-block text-xs text-slate-400 hover:text-emerald-400 mt-3">
-                Estimate from biometrics &rarr;
+            <a href="/measurements" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-3 underline underline-offset-2">
+                Estimate from goals
             </a>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <p class="text-xs uppercase tracking-wider text-slate-400">Workouts Logged</p>
-            <p class="text-2xl font-bold text-white mt-2">{{ total_workouts }}</p>
-            <a href="/workouts" class="inline-block text-xs text-emerald-400 hover:underline mt-3">
-                Start workout session &rarr;
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
+            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Workouts Logged</p>
+            <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
+                {{ total_workouts }}
+                {% if total_volume_kg is defined and total_volume_kg > 0 %}
+                <span class="text-xs font-normal text-zinc-400">({{ total_volume_kg }} kg total)</span>
+                {% endif %}
+            </p>
+            <a href="/workouts" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-3 underline underline-offset-2">
+                Open workout log
+            </a>
+        </div>
+    </div>
+
+    <!-- Progress Chart & Muscle Summary -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
+            <div class="mb-4">
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Body Weight History</h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Recorded check-ins over time (kg)</p>
+            </div>
+            {% if w_labels|length > 0 %}
+            <div class="h-56">
+                <canvas id="weightChart"></canvas>
+            </div>
+            {% else %}
+            <div class="h-56 flex items-center justify-center border border-dashed border-zinc-200 dark:border-zinc-800 rounded-lg text-xs text-zinc-400">
+                Log a body check-in to plot your weight progression.
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 flex flex-col justify-between">
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Latest Measurements</h2>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Most recent check-in (cm)</p>
+                {% if latest_measurement %}
+                <dl class="space-y-2.5 text-sm tabular-nums">
+                    <div class="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
+                        <dt class="text-zinc-500 dark:text-zinc-400">Chest</dt>
+                        <dd class="font-medium text-zinc-900 dark:text-zinc-100">{{ (latest_measurement.chest_cm ~ ' cm') if latest_measurement.chest_cm else '—' }}</dd>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
+                        <dt class="text-zinc-500 dark:text-zinc-400">Waist</dt>
+                        <dd class="font-medium text-zinc-900 dark:text-zinc-100">{{ (latest_measurement.waist_cm ~ ' cm') if latest_measurement.waist_cm else '—' }}</dd>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
+                        <dt class="text-zinc-500 dark:text-zinc-400">Biceps (L / R)</dt>
+                        <dd class="font-medium text-zinc-900 dark:text-zinc-100">{{ latest_measurement.biceps_left_cm or '—' }} / {{ latest_measurement.biceps_right_cm or '—' }}</dd>
+                    </div>
+                    <div class="flex justify-between py-1">
+                        <dt class="text-zinc-500 dark:text-zinc-400">Thighs (L / R)</dt>
+                        <dd class="font-medium text-zinc-900 dark:text-zinc-100">{{ latest_measurement.thigh_left_cm or '—' }} / {{ latest_measurement.thigh_right_cm or '—' }}</dd>
+                    </div>
+                </dl>
+                {% else %}
+                <p class="text-xs text-zinc-400">No measurements recorded yet.</p>
+                {% endif %}
+            </div>
+            <a href="/measurements"
+               class="mt-6 block text-center py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition">
+                View all check-ins
             </a>
         </div>
     </div>
 </div>
+
+{% if w_labels|length > 0 %}
+<script>
+    function getChartPalette() {
+        const dark = document.documentElement.classList.contains('dark');
+        return {
+            line: dark ? '#f4f4f5' : '#18181b',
+            fill: dark ? 'rgba(244, 244, 245, 0.08)' : 'rgba(24, 24, 27, 0.06)',
+            grid: dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+            tick: dark ? '#a1a1aa' : '#71717a'
+        };
+    }
+
+    const palette = getChartPalette();
+    const weightChart = new Chart(document.getElementById('weightChart'), {
+        type: 'line',
+        data: {
+            labels: {{ w_labels | tojson }},
+            datasets: [{
+                label: 'Weight (kg)',
+                data: {{ w_values | tojson }},
+                borderColor: palette.line,
+                backgroundColor: palette.fill,
+                borderWidth: 2,
+                pointBackgroundColor: palette.line,
+                pointRadius: 3.5,
+                tension: 0.25,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: palette.grid }, ticks: { color: palette.tick, font: { size: 11 } } },
+                y: { grid: { color: palette.grid }, ticks: { color: palette.tick, font: { size: 11 } } }
+            }
+        }
+    });
+
+    window.addEventListener('themechange', () => {
+        const p = getChartPalette();
+        weightChart.data.datasets[0].borderColor = p.line;
+        weightChart.data.datasets[0].backgroundColor = p.fill;
+        weightChart.data.datasets[0].pointBackgroundColor = p.line;
+        weightChart.options.scales.x.grid.color = p.grid;
+        weightChart.options.scales.x.ticks.color = p.tick;
+        weightChart.options.scales.y.grid.color = p.grid;
+        weightChart.options.scales.y.ticks.color = p.tick;
+        weightChart.update();
+    });
+</script>
+{% endif %}
 {% endblock %}
