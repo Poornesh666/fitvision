@@ -1,10 +1,12 @@
 import os
+from typing import Callable
 from uuid import uuid4
 import cv2
 import mediapipe as mp
 import numpy as np
 
 mp_pose = mp.solutions.pose
+ProgressCallback = Callable[[int, str], None]
 
 
 def calculate_angle(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
@@ -84,7 +86,7 @@ def _evaluate_frame_biomechanics(landmarks, frame_w: int, frame_h: int, exercise
 def _draw_overlay(frame: np.ndarray, metrics: dict, rep_count: int | None = None) -> np.ndarray:
     """Draws clean monochrome skeleton lines and a dark telemetry HUD onto the frame."""
     pts = {k: (int(v[0]), int(v[1])) for k, v in metrics["points"].items()}
-    line_color = (245, 245, 245) if metrics["in_range"] else (60, 175, 250)  # White vs Amber (BGR)
+    line_color = (245, 245, 245) if metrics["in_range"] else (60, 175, 250)
 
     bones = [
         ("shoulder", "elbow"),
@@ -127,7 +129,6 @@ def _generate_coaching_summary(exercise: str, min_angle: float, max_angle: float
 
 
 def _scale_dimensions(orig_w: int, orig_h: int, max_edge: int = 640) -> tuple[int, int]:
-    """Scales longest side to max_edge while preserving aspect ratio."""
     longest = max(orig_w, orig_h)
     if longest <= max_edge:
         return orig_w, orig_h
@@ -135,12 +136,22 @@ def _scale_dimensions(orig_w: int, orig_h: int, max_edge: int = 640) -> tuple[in
     return int(orig_w * scale), int(orig_h * scale)
 
 
-def analyze_workout_media(raw_file_path: str, exercise_name: str, output_dir: str) -> tuple[str | None, str]:
-    """Processes an image or video with MediaPipe Pose + OpenCV and returns (annotated_rel_path, feedback)."""
+def analyze_workout_media(
+    raw_file_path: str,
+    exercise_name: str,
+    output_dir: str,
+    on_progress: ProgressCallback | None = None,
+) -> tuple[str | None, str]:
+    """Processes an image or video and reports incremental progress via on_progress."""
+    def report(pct: int, msg: str) -> None:
+        if on_progress:
+            on_progress(pct, msg)
+
     ext = os.path.splitext(raw_file_path)[1].lower()
     is_image = ext in {".jpg", ".jpeg", ".png", ".webp"}
 
     if is_image:
+        report(25, "Decoding image & running MediaPipe Pose...")
         image = cv2.imread(raw_file_path)
         if image is None:
             return None, "Could not decode the uploaded image."
@@ -154,26 +165,31 @@ def analyze_workout_media(raw_file_path: str, exercise_name: str, output_dir: st
             results = pose.process(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
             if not results.pose_landmarks:
                 return None, "No lifter detected. Ensure your full body is visible in good lighting."
+            report(75, "Calculating joint angles & drawing skeleton...")
             metrics = _evaluate_frame_biomechanics(results.pose_landmarks.landmark, w, h, exercise_name)
             annotated = _draw_overlay(image.copy(), metrics)
 
         out_name = f"annotated_{uuid4().hex[:10]}.jpg"
         cv2.imwrite(os.path.join(output_dir, out_name), annotated)
+        report(100, "Completed")
         feedback = _generate_coaching_summary(exercise_name, metrics["primary_angle"], metrics["primary_angle"], None)
         return f"uploads/{out_name}", feedback
 
-    # Fast Video Pipeline (640px downscale + 12 FPS stride + BlazePose Lite)
+    # Video pipeline
+    report(10, "Opening video stream & calibrating frame rate...")
     cap = cv2.VideoCapture(raw_file_path)
     if not cap.isOpened():
         return None, "Could not open the uploaded video."
 
     orig_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    total_raw_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     orig_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     orig_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     w, h = _scale_dimensions(orig_w, orig_h, max_edge=640)
 
     stride = max(1, round(orig_fps / 12.0))
     out_fps = orig_fps / stride
+    est_sampled = max(1, total_raw_frames // stride) if total_raw_frames > 0 else 0
 
     out_name = f"annotated_{uuid4().hex[:10]}.webm"
     out_abs = os.path.join(output_dir, out_name)
@@ -183,6 +199,7 @@ def analyze_workout_media(raw_file_path: str, exercise_name: str, output_dir: st
     rep_count = 0
     stage = "TOP"
     raw_idx = 0
+    sampled_idx = 0
 
     with mp_pose.Pose(
         static_image_mode=False,
@@ -199,8 +216,9 @@ def analyze_workout_media(raw_file_path: str, exercise_name: str, output_dir: st
             if raw_idx % stride != 0:
                 continue
 
-            if (w, h) != (orig_w, orig_h):
-                frame = cv2.resize(frame, (w, h), interpolation=cv2.INTER_AREA)
+            sampled_idx += 1
+            if (w, height_val := h) != (orig_w, orig_h):
+                frame = cv2.resize(frame, (w, height_val), interpolation=cv2.INTER_AREA)
 
             results = pose.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
             if results.pose_landmarks:
@@ -208,7 +226,6 @@ def analyze_workout_media(raw_file_path: str, exercise_name: str, output_dir: st
                 ang = metrics["primary_angle"]
                 angles_seen.append(ang)
 
-                # Two-threshold Finite State Machine
                 if ang < 105:
                     stage = "BOTTOM"
                 elif ang > 155 and stage == "BOTTOM":
@@ -220,6 +237,16 @@ def analyze_workout_media(raw_file_path: str, exercise_name: str, output_dir: st
             if writer.isOpened():
                 writer.write(frame)
 
+            # Update progress every 5 sampled frames (15% -> 90% range)
+            if sampled_idx % 5 == 0:
+                if est_sampled > 0:
+                    pct = min(90, 15 + int((sampled_idx / est_sampled) * 75))
+                    report(pct, f"Tracking pose & counting reps ({sampled_idx}/{est_sampled} frames)...")
+                else:
+                    pct = min(90, 15 + (sampled_idx % 75))
+                    report(pct, f"Tracking pose & counting reps ({sampled_idx} frames processed)...")
+
+    report(95, "Finalizing annotated video file...")
     cap.release()
     if writer.isOpened():
         writer.release()
@@ -227,7 +254,9 @@ def analyze_workout_media(raw_file_path: str, exercise_name: str, output_dir: st
     if not angles_seen:
         if os.path.exists(out_abs):
             os.remove(out_abs)
+        report(100, "Completed")
         return None, "No lifter pose detected across frames. Try a clearer side-angle clip."
 
+    report(100, "Completed")
     feedback = _generate_coaching_summary(exercise_name, min(angles_seen), max(angles_seen), rep_count)
     return f"uploads/{out_name}", feedback

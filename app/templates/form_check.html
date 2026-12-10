@@ -14,7 +14,8 @@
     </div>
     {% endif %}
 
-    <form action="/form-check" method="post" enctype="multipart/form-data"
+    <form id="upload-form" action="/form-check" method="post" enctype="multipart/form-data"
+          onsubmit="const btn = document.getElementById('analyze-btn'); btn.disabled = true; btn.textContent = 'Uploading media...';"
           class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -38,8 +39,8 @@
             </div>
         </div>
         <div class="flex justify-end">
-            <button type="submit"
-                    class="px-5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-sm transition">
+            <button id="analyze-btn" type="submit"
+                    class="px-5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-50 text-white dark:text-zinc-950 font-medium text-sm transition">
                 Analyze Form
             </button>
         </div>
@@ -49,46 +50,8 @@
         <h2 class="text-base font-semibold text-zinc-900 dark:text-white">Analyzed Media</h2>
         {% if analyses %}
             {% for item in analyses %}
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-3">
-                    <div>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{{ item.exercise_name }}</span>
-                        {% if item.user_notes %}
-                        <p class="text-sm font-semibold text-zinc-900 dark:text-white mt-0.5">{{ item.user_notes }}</p>
-                        {% endif %}
-                    </div>
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-xs text-zinc-400">{{ item.created_at.strftime('%b %d, %Y • %H:%M') }}</span>
-                        <a href="/form-check/{{ item.id }}/edit"
-                           class="text-xs px-2.5 py-1 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition">
-                            Edit
-                        </a>
-                        <form action="/form-check/{{ item.id }}/delete" method="post"
-                              onsubmit="return confirm('Delete this media and its form analysis permanently?');"
-                              class="inline">
-                            <button type="submit"
-                                    class="text-xs px-2.5 py-1 rounded border border-red-200 dark:border-red-900 bg-white dark:bg-zinc-950 hover:bg-red-50 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 transition">
-                                Delete
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
-                <div class="p-4 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-800 dark:text-zinc-200">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block mb-1">Coaching Feedback</span>
-                    {{ item.ai_feedback }}
-                </div>
-
-                {% set display_path = item.annotated_path or item.media_path %}
-                {% if display_path.endswith('.webm') or display_path.endswith('.mp4') or display_path.endswith('.mov') %}
-                <video controls class="w-full max-h-[460px] rounded-lg border border-zinc-200 dark:border-zinc-800 bg-black">
-                    <source src="/static/{{ display_path }}">
-                </video>
-                {% else %}
-                <img src="/static/{{ display_path }}" alt="Annotated Lift Form"
-                     class="max-h-[460px] rounded-lg border border-zinc-200 dark:border-zinc-800 mx-auto" />
-                {% endif %}
-            </div>
+                {% set progress = progress_map.get(item.id, {"percent": 10, "step": "Processing media..."}) %}
+                {% include "_analysis_card.html" %}
             {% endfor %}
         {% else %}
             <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 text-xs text-zinc-500 dark:text-zinc-400">
