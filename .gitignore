@@ -6,4 +6,3 @@ practice/
 *.pyc
 app/static/uploads/*
 !app/static/uploads/.gitkeep
-practice/
