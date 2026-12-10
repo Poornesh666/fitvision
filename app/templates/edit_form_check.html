@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Edit Form Audit — FitVision{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+    <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
+        <h1 class="text-xl font-bold text-zinc-900 dark:text-white">Edit Form Audit</h1>
+        <a href="/form-check" class="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white">&larr; Cancel</a>
+    </div>
+
+    <form action="/form-check/{{ record.id }}/edit" method="post"
+          class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div>
+            <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Exercise</label>
+            <select name="exercise_name" required
+                    class="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm">
+                {% for ex in exercises %}
+                <option value="{{ ex }}" {{ 'selected' if record.exercise_name == ex else '' }}>{{ ex }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Notes</label>
+            <input type="text" name="user_notes" value="{{ record.user_notes or '' }}"
+                   class="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 pt-1">
+            <input type="checkbox" name="reanalyze" value="yes" class="rounded border-zinc-300 dark:border-zinc-700" />
+            Re-run MediaPipe &amp; OpenCV biomechanics analysis on original media
+        </label>
+
+        <div class="flex justify-end pt-2">
+            <button type="submit"
+                    class="px-5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-sm">
+                Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
