@@ -1,6 +1,5 @@
 FROM python:3.11-slim
 
-# System libraries required by OpenCV & MediaPipe on Linux
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     libglib2.0-0 \
@@ -8,8 +7,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Disable TensorFlow oneDNN verbose logs & reduce memory overhead
 ENV TF_ENABLE_ONEDNN_OPTS=0 \
+    TF_CPP_MIN_LOG_LEVEL=2 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    TF_NUM_INTRAOP_THREADS=1 \
+    TF_NUM_INTEROP_THREADS=1 \
+    MALLOC_TRIM_THRESHOLD_=65536 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
@@ -21,6 +26,4 @@ RUN mkdir -p app/static/uploads
 
 EXPOSE 8000
 
-# --proxy-headers ensures request.url_for() generates https:// for Google OAuth
-# --workers 1 keeps TensorFlow/MediaPipe RAM low and preserves in-memory PROGRESS_STORE
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]
