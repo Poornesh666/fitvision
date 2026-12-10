@@ -98,9 +98,12 @@ def login_local(
 
 @router.get("/google")
 async def login_google(request: Request):
-    redirect_uri = request.url_for("auth_google_callback")
+    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI") or str(
+        request.url_for("auth_google_callback")
+    )
+    if os.getenv("ENV", "development").lower() == "production" and redirect_uri.startswith("http://"):
+        redirect_uri = redirect_uri.replace("http://", "https://", 1)
     return await oauth.google.authorize_redirect(request, redirect_uri)
-
 
 @router.get("/google/callback", name="auth_google_callback")
 async def auth_google_callback(
