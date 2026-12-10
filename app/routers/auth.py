@@ -95,7 +95,6 @@ def login_local(
     request.session["user_id"] = user.id
     return RedirectResponse(url="/dashboard", status_code=303)
 
-
 @router.get("/google")
 async def login_google(request: Request):
     redirect_uri = os.getenv("GOOGLE_REDIRECT_URI") or str(
