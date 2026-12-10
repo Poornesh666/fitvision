@@ -10,15 +10,15 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.database import create_db_and_tables, get_session
 from app.ml.predictor import CaloriePredictor
-from app.models import User, BodyMeasurement, WorkoutSession
-from app.routers import auth, measurements
+from app.models import User, BodyMeasurement, WorkoutSession, FormAnalysis
+from app.routers import auth, measurements, workouts, form_check
 from app.security import NotAuthenticatedException, get_current_user
-from app.routers import auth, measurements, workouts
 
 load_dotenv()
 
 MODEL_PATH = os.getenv("MODEL_PATH", "ml_artifacts/calorie_model.keras")
 SECRET_KEY = os.getenv("SECRET_KEY")
+IS_PRODUCTION = os.getenv("ENV", "development").lower() == "production"
 
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY is missing from .env")
@@ -37,14 +37,14 @@ async def lifespan(app: FastAPI):
     app.state.calorie_predictor = None
 
 
-app = FastAPI(title="FitVision MVP", lifespan=lifespan)
+app = FastAPI(title="FitVision", lifespan=lifespan)
 templates = Jinja2Templates(directory="app/templates")
 
 app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
     same_site="lax",
-    https_only=False,
+    https_only=IS_PRODUCTION,
 )
 
 
@@ -59,6 +59,7 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth.router)
 app.include_router(measurements.router)
 app.include_router(workouts.router)
+app.include_router(form_check.router)
 
 
 @app.get("/")
@@ -72,15 +73,27 @@ def dashboard(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    latest_measurement = session.exec(
+    measurements_asc = session.exec(
         select(BodyMeasurement)
         .where(BodyMeasurement.user_id == user.id)
-        .order_by(BodyMeasurement.recorded_at.desc())
-    ).first()
+        .order_by(BodyMeasurement.recorded_at.asc())
+    ).all()
 
-    total_workouts = len(
+    latest_measurement = measurements_asc[-1] if measurements_asc else None
+    weight_labels = [m.recorded_at.strftime("%b %d") for m in measurements_asc[-12:]]
+    weight_values = [m.weight_kg for m in measurements_asc[-12:]]
+
+    user_workouts = session.exec(
+        select(WorkoutSession).where(WorkoutSession.user_id == user.id)
+    ).all()
+    total_workouts = len(user_workouts)
+    total_volume_kg = round(
+        sum(s.weight_kg * s.reps for w in user_workouts for s in w.sets)
+    )
+
+    total_form_checks = len(
         session.exec(
-            select(WorkoutSession.id).where(WorkoutSession.user_id == user.id)
+            select(FormAnalysis.id).where(FormAnalysis.user_id == user.id)
         ).all()
     )
 
@@ -90,7 +103,11 @@ def dashboard(
         {
             "user": user,
             "latest_measurement": latest_measurement,
+            "weight_labels": weight_labels,
+            "weight_values": weight_values,
             "total_workouts": total_workouts,
+            "total_volume_kg": total_volume_kg,
+            "total_form_checks": total_form_checks,
         },
     )
 

@@ -76,9 +76,11 @@ class FormAnalysis(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
     exercise_name: str
-    media_path: str                                # Saved path in app/static/uploads/
-    status: str = Field(default="pending")         # "pending", "completed", "failed"
-    ai_feedback: Optional[str] = None              # Populated by v2 CV analyzer
+    media_path: str
+    annotated_path: Optional[str] = None
+    user_notes: Optional[str] = None
+    status: str = Field(default="completed")
+    ai_feedback: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     user: Optional[User] = Relationship(back_populates="form_checks")
