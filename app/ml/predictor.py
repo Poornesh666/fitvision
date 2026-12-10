@@ -1,6 +1,6 @@
-import keras
+import json
+import os
 import numpy as np
-
 
 GENDER_MAP = {"female": 0.0, "male": 1.0}
 ACTIVITY_MAP = {
@@ -23,10 +23,38 @@ GOAL_CONFIG = {
 
 
 class CaloriePredictor:
-    """Encapsulates Keras inference, demographic TDEE estimation, and batch calorie sweeps."""
+    """Lightweight NumPy inference engine for the exported Keras calorie neural network."""
 
-    def __init__(self, model_path: str):
-        self.model = keras.models.load_model(model_path)
+    def __init__(self, artifacts_dir: str = "ml_artifacts"):
+        if artifacts_dir.endswith(".keras"):
+            artifacts_dir = os.path.dirname(artifacts_dir) or "ml_artifacts"
+
+        arch_path = os.path.join(artifacts_dir, "calorie_arch.json")
+        weights_path = os.path.join(artifacts_dir, "calorie_weights.npz")
+
+        with open(arch_path, "r", encoding="utf-8") as f:
+            self.arch = json.load(f)
+        with np.load(weights_path) as data:
+            self.weights = {k: data[k] for k in data.files}
+
+    def _forward(self, batch: np.ndarray) -> np.ndarray:
+        x = batch.astype(np.float32)
+        for spec in self.arch:
+            i = spec["idx"]
+            if spec["type"] == "Normalization":
+                mean = self.weights[f"l{i}_mean"]
+                var = self.weights[f"l{i}_var"]
+                x = (x - mean) / np.sqrt(np.maximum(var, 1e-7))
+            elif spec["type"] == "Dense":
+                x = x @ self.weights[f"l{i}_kernel"] + self.weights[f"l{i}_bias"]
+                act = spec.get("activation", "linear")
+                if act == "relu":
+                    x = np.maximum(0.0, x)
+                elif act == "tanh":
+                    x = np.tanh(x)
+                elif act == "sigmoid":
+                    x = 1.0 / (1.0 + np.exp(-x))
+        return x
 
     def predict_outcome(
         self,
@@ -47,8 +75,7 @@ class CaloriePredictor:
             GENDER_MAP.get(sex.lower(), 1.0),
             ACTIVITY_MAP.get(activity_level.lower(), 1.0),
         ]
-        input_tensor = np.array([row], dtype=np.float32)
-        prediction = self.model.predict(input_tensor, verbose=0)
+        prediction = self._forward(np.array([row], dtype=np.float32))
         return round(float(prediction[0][0]), 2)
 
     def estimate_from_demographics(
@@ -61,7 +88,6 @@ class CaloriePredictor:
         goal: str,
         sleep_hours: float = 7.5,
     ) -> dict:
-        """Computes Mifflin-St Jeor TDEE + goal macros, then predicts weight change via Keras."""
         sex_clean = sex.lower()
         sex_offset = 5.0 if sex_clean == "male" else -161.0
         bmr = (10.0 * weight_kg) + (6.25 * height_cm) - (5.0 * age) + sex_offset
@@ -124,7 +150,7 @@ class CaloriePredictor:
             dtype=np.float32,
         )
 
-        predictions = self.model.predict(batch, verbose=0).flatten()
+        predictions = self._forward(batch).flatten()
         return [
             {"calories": kcal, "predicted_value": round(float(pred), 2)}
             for kcal, pred in zip(calorie_grid, predictions)

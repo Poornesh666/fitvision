@@ -95,14 +95,22 @@ def login_local(
     request.session["user_id"] = user.id
     return RedirectResponse(url="/dashboard", status_code=303)
 
+
+def _build_google_redirect_uri(request: Request) -> str:
+    env_uri = (os.getenv("GOOGLE_REDIRECT_URI") or "").strip()
+    if env_uri:
+        return env_uri
+    uri = str(request.url_for("auth_google_callback"))
+    if os.getenv("ENV", "development").lower() == "production" and uri.startswith("http://"):
+        uri = uri.replace("http://", "https://", 1)
+    return uri
+
+
 @router.get("/google")
 async def login_google(request: Request):
-    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI") or str(
-        request.url_for("auth_google_callback")
-    )
-    if os.getenv("ENV", "development").lower() == "production" and redirect_uri.startswith("http://"):
-        redirect_uri = redirect_uri.replace("http://", "https://", 1)
+    redirect_uri = _build_google_redirect_uri(request)
     return await oauth.google.authorize_redirect(request, redirect_uri)
+
 
 @router.get("/google/callback", name="auth_google_callback")
 async def auth_google_callback(
