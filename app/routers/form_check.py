@@ -1,4 +1,5 @@
 import os
+import json
 import shutil
 from uuid import uuid4
 from fastapi import APIRouter, Request, Form, UploadFile, File, Depends, HTTPException, BackgroundTasks
@@ -56,7 +57,7 @@ def _run_cv_job(analysis_id: int, raw_abs_path: str, exercise_name: str) -> None
         PROGRESS_STORE[analysis_id] = {"percent": pct, "step": step}
 
     try:
-        annotated_rel, feedback = analyze_workout_media(
+        annotated_rel, feedback, telemetry = analyze_workout_media(
             raw_abs_path,
             exercise_name,
             UPLOAD_DIR,
@@ -67,6 +68,7 @@ def _run_cv_job(analysis_id: int, raw_abs_path: str, exercise_name: str) -> None
             if record:
                 record.annotated_path = annotated_rel
                 record.ai_feedback = feedback
+                record.metrics_json = json.dumps(telemetry) if telemetry else None
                 record.status = "completed" if annotated_rel else "warning"
                 db.add(record)
                 db.commit()
@@ -80,8 +82,9 @@ def _run_cv_job(analysis_id: int, raw_abs_path: str, exercise_name: str) -> None
                 db.commit()
     finally:
         PROGRESS_STORE.pop(analysis_id, None)
-
-
+        gc.collect()
+        
+        
 @router.get("")
 def form_check_page(
     request: Request,

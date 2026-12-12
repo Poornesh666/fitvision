@@ -69,6 +69,7 @@ def _evaluate_frame_biomechanics(landmarks, frame_w: int, frame_h: int, exercise
         in_range = 70 <= elbow_angle <= 175
 
     return {
+        "side": side,
         "points": {
             "shoulder": shoulder,
             "elbow": elbow,
@@ -77,6 +78,9 @@ def _evaluate_frame_biomechanics(landmarks, frame_w: int, frame_h: int, exercise
             "knee": knee,
             "ankle": ankle,
         },
+        "knee_angle": knee_angle,
+        "hip_angle": hip_angle,
+        "elbow_angle": elbow_angle,
         "primary_angle": primary_angle,
         "hud_text": hud_text,
         "in_range": in_range,
@@ -141,8 +145,8 @@ def analyze_workout_media(
     exercise_name: str,
     output_dir: str,
     on_progress: ProgressCallback | None = None,
-) -> tuple[str | None, str]:
-    """Processes an image or video and reports incremental progress via on_progress."""
+) -> tuple[str | None, str, dict | None]:
+    """Processes an image or video and returns (annotated_rel_path, feedback, structured_metrics)."""
     def report(pct: int, msg: str) -> None:
         if on_progress:
             on_progress(pct, msg)
@@ -154,7 +158,7 @@ def analyze_workout_media(
         report(25, "Decoding image & running MediaPipe Pose...")
         image = cv2.imread(raw_file_path)
         if image is None:
-            return None, "Could not decode the uploaded image."
+            return None, "Could not decode the uploaded image.", None
 
         orig_h, orig_w = image.shape[:2]
         w, h = _scale_dimensions(orig_w, orig_h, max_edge=960)
@@ -164,7 +168,7 @@ def analyze_workout_media(
         with mp_pose.Pose(static_image_mode=True, model_complexity=1, min_detection_confidence=0.5) as pose:
             results = pose.process(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
             if not results.pose_landmarks:
-                return None, "No lifter detected. Ensure your full body is visible in good lighting."
+                return None, "No lifter detected. Ensure your full body is visible in good lighting.", None
             report(75, "Calculating joint angles & drawing skeleton...")
             metrics = _evaluate_frame_biomechanics(results.pose_landmarks.landmark, w, h, exercise_name)
             annotated = _draw_overlay(image.copy(), metrics)
@@ -172,14 +176,29 @@ def analyze_workout_media(
         out_name = f"annotated_{uuid4().hex[:10]}.jpg"
         cv2.imwrite(os.path.join(output_dir, out_name), annotated)
         report(100, "Completed")
+
         feedback = _generate_coaching_summary(exercise_name, metrics["primary_angle"], metrics["primary_angle"], None)
-        return f"uploads/{out_name}", feedback
+        telemetry = {
+            "media_type": "image",
+            "exercise": exercise_name,
+            "dominant_side": metrics["side"],
+            "reps": None,
+            "min_primary_angle": metrics["primary_angle"],
+            "max_primary_angle": metrics["primary_angle"],
+            "knee_angle": metrics["knee_angle"],
+            "hip_angle": metrics["hip_angle"],
+            "elbow_angle": metrics["elbow_angle"],
+            "in_range_pct": 100.0 if metrics["in_range"] else 0.0,
+            "frames_analyzed": 1,
+            "coaching_summary": feedback,
+        }
+        return f"uploads/{out_name}", feedback, telemetry
 
     # Video pipeline
     report(10, "Opening video stream & calibrating frame rate...")
     cap = cv2.VideoCapture(raw_file_path)
     if not cap.isOpened():
-        return None, "Could not open the uploaded video."
+        return None, "Could not open the uploaded video.", None
 
     orig_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     total_raw_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
@@ -196,6 +215,8 @@ def analyze_workout_media(
     writer = cv2.VideoWriter(out_abs, cv2.VideoWriter_fourcc(*"vp80"), out_fps, (w, h))
 
     angles_seen: list[float] = []
+    in_range_frames = 0
+    dominant_side = "RIGHT"
     rep_count = 0
     stage = "TOP"
     raw_idx = 0
@@ -217,14 +238,17 @@ def analyze_workout_media(
                 continue
 
             sampled_idx += 1
-            if (w, height_val := h) != (orig_w, orig_h):
-                frame = cv2.resize(frame, (w, height_val), interpolation=cv2.INTER_AREA)
+            if (w, h) != (orig_w, orig_h):
+                frame = cv2.resize(frame, (w, h), interpolation=cv2.INTER_AREA)
 
             results = pose.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
             if results.pose_landmarks:
                 metrics = _evaluate_frame_biomechanics(results.pose_landmarks.landmark, w, h, exercise_name)
+                dominant_side = metrics["side"]
                 ang = metrics["primary_angle"]
                 angles_seen.append(ang)
+                if metrics["in_range"]:
+                    in_range_frames += 1
 
                 if ang < 105:
                     stage = "BOTTOM"
@@ -237,7 +261,6 @@ def analyze_workout_media(
             if writer.isOpened():
                 writer.write(frame)
 
-            # Update progress every 5 sampled frames (15% -> 90% range)
             if sampled_idx % 5 == 0:
                 if est_sampled > 0:
                     pct = min(90, 15 + int((sampled_idx / est_sampled) * 75))
@@ -255,8 +278,23 @@ def analyze_workout_media(
         if os.path.exists(out_abs):
             os.remove(out_abs)
         report(100, "Completed")
-        return None, "No lifter pose detected across frames. Try a clearer side-angle clip."
+        return None, "No lifter pose detected across frames. Try a clearer side-angle clip.", None
+
+    min_ang = round(min(angles_seen), 1)
+    max_ang = round(max(angles_seen), 1)
+    in_range_pct = round((in_range_frames / len(angles_seen)) * 100.0, 1)
 
     report(100, "Completed")
-    feedback = _generate_coaching_summary(exercise_name, min(angles_seen), max(angles_seen), rep_count)
-    return f"uploads/{out_name}", feedback
+    feedback = _generate_coaching_summary(exercise_name, min_ang, max_ang, rep_count)
+    telemetry = {
+        "media_type": "video",
+        "exercise": exercise_name,
+        "dominant_side": dominant_side,
+        "reps": rep_count,
+        "min_primary_angle": min_ang,
+        "max_primary_angle": max_ang,
+        "in_range_pct": in_range_pct,
+        "frames_analyzed": len(angles_seen),
+        "coaching_summary": feedback,
+    }
+    return f"uploads/{out_name}", feedback, telemetry

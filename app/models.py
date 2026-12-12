@@ -81,6 +81,7 @@ class FormAnalysis(SQLModel, table=True):
     user_notes: Optional[str] = None
     status: str = Field(default="completed")
     ai_feedback: Optional[str] = None
+    metrics_json: Optional[str] = None  # Structured JSON telemetry for Upgrade 3 LLM coach
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     user: Optional[User] = Relationship(back_populates="form_checks")
