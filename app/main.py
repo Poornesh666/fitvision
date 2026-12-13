@@ -13,6 +13,9 @@ from app.ml.predictor import CaloriePredictor
 from app.models import User, BodyMeasurement, WorkoutSession, FormAnalysis
 from app.routers import auth, measurements, workouts, form_check
 from app.security import NotAuthenticatedException, get_current_user
+from app.database import create_db_and_tables, engine, get_session
+from app.services.redis_store import redis_health_status
+
 
 load_dotenv()
 
@@ -117,4 +120,14 @@ def health_check():
     return {
         "status": "ok",
         "model_loaded": app.state.calorie_predictor is not None,
+    }
+    
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok",
+        "model_loaded": app.state.calorie_predictor is not None,
+        "db_dialect": engine.dialect.name,
+        "redis": redis_health_status(),
     }

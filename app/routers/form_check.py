@@ -1,5 +1,6 @@
-import os
+import gc
 import json
+import os
 import shutil
 from uuid import uuid4
 from fastapi import APIRouter, Request, Form, UploadFile, File, Depends, HTTPException, BackgroundTasks
@@ -11,6 +12,7 @@ from app.cv_engine.analyzer import analyze_workout_media
 from app.database import engine, get_session
 from app.models import User, FormAnalysis
 from app.security import get_current_user
+from app.services.redis_store import set_cv_progress, get_cv_progress, clear_cv_progress
 
 router = APIRouter(prefix="/form-check", tags=["Form Check"])
 templates = Jinja2Templates(directory="app/templates")
@@ -24,9 +26,6 @@ SUPPORTED_EXERCISES = [
     "Overhead Press",
     "Push-Up",
 ]
-
-# In-memory progress store: {analysis_id: {"percent": int, "step": str}}
-PROGRESS_STORE: dict[int, dict] = {}
 
 
 def _get_owned_analysis(analysis_id: int, user_id: int, session: Session) -> FormAnalysis:
@@ -50,11 +49,11 @@ def _safe_delete_static_file(rel_path: str | None) -> None:
 
 
 def _run_cv_job(analysis_id: int, raw_abs_path: str, exercise_name: str) -> None:
-    """Runs CV inference in the background with its own scoped DB session."""
-    PROGRESS_STORE[analysis_id] = {"percent": 8, "step": "Initializing MediaPipe pose model..."}
+    """Runs CV inference in the background and streams progress to Redis."""
+    set_cv_progress(analysis_id, 8, "Initializing MediaPipe pose model...")
 
     def update_progress(pct: int, step: str) -> None:
-        PROGRESS_STORE[analysis_id] = {"percent": pct, "step": step}
+        set_cv_progress(analysis_id, pct, step)
 
     try:
         annotated_rel, feedback, telemetry = analyze_workout_media(
@@ -81,10 +80,10 @@ def _run_cv_job(analysis_id: int, raw_abs_path: str, exercise_name: str) -> None
                 db.add(record)
                 db.commit()
     finally:
-        PROGRESS_STORE.pop(analysis_id, None)
+        clear_cv_progress(analysis_id)
         gc.collect()
-        
-        
+
+
 @router.get("")
 def form_check_page(
     request: Request,
@@ -98,13 +97,19 @@ def form_check_page(
         .order_by(FormAnalysis.created_at.desc())
     ).all()
 
+    progress_map = {
+        item.id: (get_cv_progress(item.id) or {"percent": 10, "step": "Processing media..."})
+        for item in analyses
+        if item.status == "processing" and item.id is not None
+    }
+
     return templates.TemplateResponse(
         request,
         "form_check.html",
         {
             "user": user,
             "analyses": analyses,
-            "progress_map": PROGRESS_STORE,
+            "progress_map": progress_map,
             "exercises": SUPPORTED_EXERCISES,
             "error": error,
         },
@@ -118,9 +123,9 @@ def form_check_card_partial(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """HTMX polling endpoint: returns updated card HTML with live progress bar or finished video."""
+    """HTMX polling endpoint: reads live job progress from Redis."""
     item = _get_owned_analysis(analysis_id, user.id, session)
-    progress = PROGRESS_STORE.get(item.id, {"percent": 15, "step": "Processing media..."})
+    progress = get_cv_progress(item.id) or {"percent": 15, "step": "Processing media..."}
     return templates.TemplateResponse(
         request,
         "_analysis_card.html",
@@ -163,7 +168,7 @@ def upload_and_analyze(
     session.commit()
     session.refresh(record)
 
-    PROGRESS_STORE[record.id] = {"percent": 5, "step": "Upload saved. Starting CV pipeline..."}
+    set_cv_progress(record.id, 5, "Upload saved. Starting CV pipeline...")
     background_tasks.add_task(_run_cv_job, record.id, raw_abs_path, exercise_name)
 
     return RedirectResponse(url="/form-check", status_code=303)
@@ -207,7 +212,7 @@ def update_form_check(
         session.commit()
 
         raw_abs = os.path.join("app/static", record.media_path)
-        PROGRESS_STORE[record.id] = {"percent": 5, "step": "Restarting CV analysis..."}
+        set_cv_progress(record.id, 5, "Restarting CV analysis...")
         background_tasks.add_task(_run_cv_job, record.id, raw_abs, exercise_name)
         return RedirectResponse(url="/form-check", status_code=303)
 
@@ -223,7 +228,7 @@ def delete_form_check(
     session: Session = Depends(get_session),
 ):
     record = _get_owned_analysis(analysis_id, user.id, session)
-    PROGRESS_STORE.pop(record.id, None)
+    clear_cv_progress(record.id)
     _safe_delete_static_file(record.media_path)
     _safe_delete_static_file(record.annotated_path)
     session.delete(record)
