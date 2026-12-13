@@ -120,14 +120,6 @@ def health_check():
     return {
         "status": "ok",
         "model_loaded": app.state.calorie_predictor is not None,
-    }
-    
-
-@app.get("/health")
-def health_check():
-    return {
-        "status": "ok",
-        "model_loaded": app.state.calorie_predictor is not None,
         "db_dialect": engine.dialect.name,
         "redis": redis_health_status(),
     }
