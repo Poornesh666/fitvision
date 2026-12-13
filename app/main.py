@@ -15,7 +15,7 @@ from app.routers import auth, measurements, workouts, form_check
 from app.security import NotAuthenticatedException, get_current_user
 from app.database import create_db_and_tables, engine, get_session
 from app.services.redis_store import redis_health_status
-
+from app.routers import auth, measurements, workouts, form_check, coach
 
 load_dotenv()
 
@@ -63,6 +63,7 @@ app.include_router(auth.router)
 app.include_router(measurements.router)
 app.include_router(workouts.router)
 app.include_router(form_check.router)
+app.include_router(coach.router)
 
 
 @app.get("/")
@@ -122,4 +123,5 @@ def health_check():
         "model_loaded": app.state.calorie_predictor is not None,
         "db_dialect": engine.dialect.name,
         "redis": redis_health_status(),
+        "ai_coach_configured": bool((os.getenv("GEMINI_API_KEY") or "").strip()),
     }

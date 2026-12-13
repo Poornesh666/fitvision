@@ -1,0 +1,29 @@
+{% if messages %}
+    {% for msg in messages %}
+        {% if msg.role == 'user' %}
+        <div class="flex justify-end">
+            <div class="max-w-[82%] rounded-2xl rounded-br-sm px-4 py-3 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-sm whitespace-pre-wrap leading-relaxed">
+                {{ msg.content }}
+            </div>
+        </div>
+        {% else %}
+        <div class="flex justify-start">
+            <div class="max-w-[88%] rounded-2xl rounded-bl-sm px-4 py-3 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 text-sm whitespace-pre-wrap leading-relaxed">
+                <span class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">
+                    FitVision AI Coach
+                </span>
+                {{ msg.content }}
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+{% else %}
+    <div class="text-center py-10 space-y-2">
+        <p class="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+            Ask anything about training, nutrition, or your analyzed lift videos.
+        </p>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
+            Your coach automatically reads your latest body weight, neural calorie target, recent workout sets, and CV joint-angle telemetry.
+        </p>
+    </div>
+{% endif %} 

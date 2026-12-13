@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}AI Coach — FitVision{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header & Context Badges -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-5">
+        <div>
+            <h1 class="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">AI Fitness Coach</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+                2-way coaching grounded in your workouts, calorie targets, and CV form telemetry.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">
+                Workouts: <strong>{{ workout_count }}</strong>
+            </span>
+            {% if latest_body %}
+            <span class="px-2.5 py-1 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">
+                Weight: <strong>{{ latest_body.weight_kg }} kg</strong>
+            </span>
+            {% endif %}
+            <form action="/coach/clear" method="post" class="inline">
+                {% if analysis_id %}
+                <input type="hidden" name="analysis_id" value="{{ analysis_id }}" />
+                {% endif %}
+                <button type="submit"
+                        class="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 transition">
+                    Clear Chat
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Focused Form-Check Telemetry Banner (shown when arriving from a Form Check card) -->
+    {% if focused_record %}
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Pinned CV Telemetry &bull; {{ focused_record.exercise_name }}
+            </span>
+            <a href="/coach" class="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white">Unpin</a>
+        </div>
+        {% if focused_telemetry %}
+        <div class="flex flex-wrap gap-3 text-xs text-zinc-700 dark:text-zinc-300">
+            {% if focused_telemetry.reps is not none %}
+            <span class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-950">Reps: <strong>{{ focused_telemetry.reps }}</strong></span>
+            {% endif %}
+            <span class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-950">Min Angle: <strong>{{ focused_telemetry.min_primary_angle }}&deg;</strong></span>
+            <span class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-950">Max Angle: <strong>{{ focused_telemetry.max_primary_angle }}&deg;</strong></span>
+            <span class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-950">In-Range: <strong>{{ focused_telemetry.in_range_pct }}%</strong></span>
+        </div>
+        {% endif %}
+        <p class="text-xs text-zinc-600 dark:text-zinc-400">{{ focused_record.ai_feedback }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Conversation Window -->
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl flex flex-col overflow-hidden">
+        <div id="chat-thread" class="p-5 space-y-4 max-h-[480px] overflow-y-auto">
+            {% include "_chat_messages.html" %}
+        </div>
+
+        <!-- Quick Prompt Chips -->
+        <div class="px-5 py-2.5 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 flex flex-wrap gap-2">
+            {% if focused_record %}
+            <button type="button" onclick="sendQuickPrompt('Break down my pinned {{ focused_record.exercise_name }} telemetry—what do my angles and reps tell you, and what cues should I focus on next set?')"
+                    class="text-xs px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 transition">
+                Analyze pinned {{ focused_record.exercise_name }}
+            </button>
+            {% endif %}
+            <button type="button" onclick="sendQuickPrompt('Review my recent workouts and latest form checks. What should I improve this week?')"
+                    class="text-xs px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 transition">
+                Review my progress
+            </button>
+            <button type="button" onclick="sendQuickPrompt('Based on my current weight and calorie target, how should I structure my daily protein and pre-workout meal?')"
+                    class="text-xs px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 transition">
+                Dial in nutrition
+            </button>
+            <button type="button" onclick="sendQuickPrompt('What mobility drills help improve squat depth without lower-back rounding?')"
+                    class="text-xs px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 transition">
+                Squat depth mobility
+            </button>
+        </div>
+
+        <!-- Message Input Form -->
+        <form id="coach-form"
+              hx-post="/coach/message"
+              hx-target="#chat-thread"
+              hx-swap="innerHTML"
+              hx-indicator="#coach-spinner"
+              hx-on::after-request="this.reset(); const el = document.getElementById('chat-thread'); el.scrollTop = el.scrollHeight;"
+              class="p-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-3">
+            {% if analysis_id %}
+            <input type="hidden" name="analysis_id" value="{{ analysis_id }}" />
+            {% endif %}
+            <input id="coach-input" type="text" name="message" required autocomplete="off"
+                   placeholder="Ask about your form angles, workout progression, or general fitness..."
+                   class="flex-1 px-3.5 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
+            <button type="submit"
+                    class="px-5 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-sm transition shrink-0">
+                Send
+            </button>
+        </form>
+        <div id="coach-spinner" class="htmx-indicator px-5 pb-3 text-xs text-zinc-500 dark:text-zinc-400">
+            Analyzing your training telemetry &amp; generating coaching response...
+        </div>
+    </div>
+</div>
+
+<script>
+    const thread = document.getElementById('chat-thread');
+    if (thread) thread.scrollTop = thread.scrollHeight;
+
+    function sendQuickPrompt(text) {
+        const input = document.getElementById('coach-input');
+        input.value = text;
+        htmx.trigger('#coach-form', 'submit');
+    }
+</script>
+{% endblock %}
