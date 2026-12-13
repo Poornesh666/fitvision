@@ -14,28 +14,55 @@ FitVision combines structured strength-training analytics with lightweight machi
 
 ## System Architecture
 
-```text
-[Browser: Tailwind CSS + HTMX + Chart.js]
-        │
-        ▼  (Signed HttpOnly, SameSite=Lax Session Cookie)
-[FastAPI Application Layer (Uvicorn / Docker)]
-   ├── Auth & Security     ──► Authlib (Google OAuth2 / OIDC) + bcrypt
-   ├── Workouts & Body     ──► [Supabase PostgreSQL] (Users, Sets, Measurements, CV Telemetry)
-   ├── CaloriePredictor    ──► Pure NumPy (.npz) Vectorized (N, 7) Batch Forward Pass
-   ├── Form Check Pipeline ──► Background Worker (OpenCV + MediaPipe BlazePose FSM)
-   │                                └──► Live Job Progress ──► [Upstash Redis] (SETEX TTL)
-   └── AI Fitness Coach    ──► [Gemini 2.5 Flash] ◄── Context Assembler (Postgres + Redis Memory)
+```mermaid
+flowchart TB
+    subgraph Client["Client Layer (Browser)"]
+        UI["Jinja2 + Tailwind CSS + Chart.js"]
+        HTMX["HTMX (Partial DOM Swaps & 1s Polling)"]
+        UI <--> HTMX
+    end
+
+    subgraph API["Application Layer (FastAPI / Uvicorn in Docker)"]
+        MW["Starlette SessionMiddleware (Signed HttpOnly Cookie)"]
+        AUTH["Auth Router (Google OAuth2 / OIDC + bcrypt)"]
+        CORE["Workouts & Measurements Routers"]
+        FCR["Form Check Router (Async Upload & Card Partial)"]
+        COACHR["AI Coach Router (2-Way HTMX Chat)"]
+        MW --> AUTH & CORE & FCR & COACHR
+    end
+
+    subgraph Compute["ML, Computer Vision & GenAI Engines"]
+        NP["CaloriePredictor (Pure NumPy .npz Vectorized Batch)"]
+        CV["CV Worker (OpenCV 640px/12fps + MediaPipe BlazePose FSM)"]
+        LLM["CoachService (Context Assembler + Gemini 2.5 Flash)"]
+    end
+
+    subgraph Storage["Polyglot Persistence & Storage"]
+        PG[("Supabase PostgreSQL\n(Users, Workouts, Metrics, CV JSON)")]
+        RD[("Upstash Redis (TLS)\n(cv:progress TTL & 12-Turn Chat)")]
+        FS["Static Media Store\n(Raw & Annotated .webm)"]
+    end
+
+    HTMX <-->|"HTTP / HTML Fragments"| MW
+    AUTH <-->|"OAuth2 / User Lookup"| PG
+    CORE <-->|"SQLModel CRUD"| PG
+    CORE -->|"N x 7 Float32 Matrix"| NP
+    FCR -->|"Queue BackgroundTasks"| CV
+    FCR <-->|"Poll Progress (1s)"| RD
+    CV -->|"SETEX Progress"| RD
+    CV -->|"Save .webm Overlay"| FS
+    CV -->|"Persist metrics_json"| PG
+    COACHR -->|"User Prompt"| LLM
+    LLM <-->|"Read Logs & CV JSON"| PG
+    LLM <-->|"RPUSH / LTRIM History"| RD
 ```
 
----
+### Core Request & Data Flows
 
-## Key Features
-
-- **Dual Authentication & Data Isolation:** Supports Google OAuth2 (`sub`-based account linking) and local email/password sign-in (`bcrypt`), with strict `user_id` scoping across every database query.
-- **Hevy-Style Workout Logger:** Dynamic exercise blocks and set rows powered by server-generated UUIDs and HTMX partials, saved atomically in PostgreSQL transactions.
-- **Body Tracking & Neural Calorie Simulator:** Tracks body weight and 12 muscle-group circumferences alongside Mifflin-St Jeor BMR/TDEE calculations and a 7-feature neural network that simulates weight-change outcomes across 10 calorie intake levels in a single batch pass.
-- **Asynchronous Computer Vision Form Check:** Analyzes uploaded workout photos and videos (`Barbell Back Squat`, `Conventional Deadlift`, `Barbell Bench Press`, `Overhead Press`, `Push-Up`), streaming live frame-by-frame progress via Upstash Redis and rendering annotated skeleton overlays with joint-angle HUDs.
-- **Context-Grounded 2-Way AI Coach:** Answers both general training/nutrition questions and personalized form audits by injecting the athlete's latest body metrics, recent logged sets, structured CV telemetry JSON (`reps`, `min_primary_angle`, `max_primary_angle`, `in_range_pct`), and multi-turn Redis conversation history.
+1. **Authentication & Tenant Isolation:** Users sign in via Google OpenID Connect (`Authlib`) or local `bcrypt` credentials. FastAPI issues a signed `HttpOnly`, `SameSite=Lax` session cookie, and every database query enforces `user_id` ownership filtering.
+2. **Synchronous CRUD & Vectorized ML Inference:** Workout sessions, sets, and body measurements persist in **Supabase PostgreSQL** (`pool_pre_ping=True`, `pool_recycle=300`). Calorie simulations pack 10 candidate intakes into a single `(10, 7)` `float32` matrix evaluated by the preloaded pure-**NumPy** neural network (`ml_artifacts/calorie_weights.npz`) and return an HTMX HTML partial.
+3. **Asynchronous Computer Vision Pipeline (Request–Acknowledge–Poll):** Uploading a lift video saves the raw file, inserts a `processing` record in PostgreSQL, queues a FastAPI background worker, and returns a `303` redirect in `< 200 ms`. The worker downscales frames (`640px` max edge, `~12 FPS` stride), tracks joint angles via **MediaPipe BlazePose** and a `50°` hysteresis FSM, streams progress to **Upstash Redis** (`SETEX`), and writes the annotated `.webm` overlay plus structured `metrics_json` back to PostgreSQL while HTMX polls `/form-check/{id}/card` every `1s`.
+4. **Context-Grounded 2-Way AI Coach:** Each message sent to `/coach/message` triggers `CoachService` to assemble the athlete's latest body metrics, recent logged sets, and compact `~150-token` CV telemetry JSON from PostgreSQL alongside the last 12 conversation turns from Redis (`RPUSH` + `LTRIM` + `EXPIRE`), grounding **Gemini 2.5 Flash** (`google-genai`) without raw-video token overhead.
 
 ---
 
