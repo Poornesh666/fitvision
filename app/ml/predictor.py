@@ -1,157 +1,65 @@
-import json
-import os
+from pathlib import Path
 import numpy as np
 
 GENDER_MAP = {"female": 0.0, "male": 1.0}
-ACTIVITY_MAP = {
-    "sedentary": 0.0,
-    "lightly_active": 1.0,
-    "moderately_active": 2.0,
-    "very_active": 3.0,
-}
-ACTIVITY_MULTIPLIERS = {
-    "sedentary": 1.2,
-    "lightly_active": 1.375,
-    "moderately_active": 1.55,
-    "very_active": 1.725,
-}
+ACTIVITY_MULTIPLIERS = {"sedentary": 1.2, "lightly_active": 1.375, "moderately_active": 1.55, "very_active": 1.725}
 GOAL_CONFIG = {
-    "cut": {"label": "Fat Loss (-450 kcal deficit)", "kcal_delta": -450, "protein_per_kg": 2.1},
-    "maintain": {"label": "Maintenance / Recomp", "kcal_delta": 0, "protein_per_kg": 1.8},
-    "bulk": {"label": "Lean Bulk (+350 kcal surplus)", "kcal_delta": 350, "protein_per_kg": 1.8},
+    "cut": ("Fat Loss (-450 kcal deficit)", -450, 2.1),
+    "maintain": ("Maintenance / Recomp", 0, 1.8),
+    "bulk": ("Lean Bulk (+350 kcal surplus)", 350, 1.8),
 }
+
+
+def estimate_nutrition(age, sex, weight_kg, height_cm, activity_level, goal):
+    """Formula-based adult nutrition estimates, independent of the ANN."""
+    if sex not in GENDER_MAP or activity_level not in ACTIVITY_MULTIPLIERS or goal not in GOAL_CONFIG:
+        raise ValueError("Invalid nutrition option")
+    if not np.isfinite([age, weight_kg, height_cm]).all() or age < 18 or min(weight_kg, height_cm) <= 0:
+        raise ValueError("Enter valid adult measurements")
+    bmr = 10 * weight_kg + 6.25 * height_cm - 5 * age + (5 if sex == "male" else -161)
+    tdee = bmr * ACTIVITY_MULTIPLIERS[activity_level]
+    label, delta, protein = GOAL_CONFIG[goal]
+    return {"bmr": round(bmr), "tdee": round(tdee), "goal_label": label,
+            "recommended_kcal": max(1200, round(tdee + delta)),
+            "recommended_protein": round(weight_kg * protein)}
 
 
 class CaloriePredictor:
-    """Lightweight NumPy inference engine for the exported Keras calorie neural network."""
+    """NumPy inference for the PyTorch-trained exercise calorie ANN."""
 
-    def __init__(self, artifacts_dir: str = "ml_artifacts"):
-        if artifacts_dir.endswith(".keras"):
-            artifacts_dir = os.path.dirname(artifacts_dir) or "ml_artifacts"
+    def __init__(self, artifacts_dir="ml_artifacts/calorie_burn"):
+        path = Path(artifacts_dir)
+        shapes = {"fc1.weight": (128, 7), "fc1.bias": (128,),
+                  "fc2.weight": (64, 128), "fc2.bias": (64,),
+                  "fc3.weight": (1, 64), "fc3.bias": (1,)}
+        with np.load(path / "calorie_weights.npz", allow_pickle=False) as data:
+            self.weights = {k: np.asarray(data[k], dtype=np.float32) for k in shapes}
+        for k, shape in shapes.items():
+            if self.weights[k].shape != shape or not np.isfinite(self.weights[k]).all():
+                raise ValueError(f"Invalid model parameter: {k}")
+        with np.load(path / "scaler.npz", allow_pickle=False) as data:
+            self.mean = np.asarray(data["mean"], dtype=np.float64)
+            self.scale = np.asarray(data["scale"], dtype=np.float64)
+        if (self.mean.shape != (7,) or self.scale.shape != (7,) or
+                not np.isfinite(self.mean).all() or not np.isfinite(self.scale).all() or
+                np.any(self.scale <= 0)):
+            raise ValueError("Invalid scaler parameters")
 
-        arch_path = os.path.join(artifacts_dir, "calorie_arch.json")
-        weights_path = os.path.join(artifacts_dir, "calorie_weights.npz")
-
-        with open(arch_path, "r", encoding="utf-8") as f:
-            self.arch = json.load(f)
-        with np.load(weights_path) as data:
-            self.weights = {k: data[k] for k in data.files}
-
-    def _forward(self, batch: np.ndarray) -> np.ndarray:
-        x = batch.astype(np.float32)
-        for spec in self.arch:
-            i = spec["idx"]
-            if spec["type"] == "Normalization":
-                mean = self.weights[f"l{i}_mean"]
-                var = self.weights[f"l{i}_var"]
-                x = (x - mean) / np.sqrt(np.maximum(var, 1e-7))
-            elif spec["type"] == "Dense":
-                x = x @ self.weights[f"l{i}_kernel"] + self.weights[f"l{i}_bias"]
-                act = spec.get("activation", "linear")
-                if act == "relu":
-                    x = np.maximum(0.0, x)
-                elif act == "tanh":
-                    x = np.tanh(x)
-                elif act == "sigmoid":
-                    x = 1.0 / (1.0 + np.exp(-x))
+    def _forward(self, batch):
+        x = ((np.asarray(batch, dtype=np.float64) - self.mean) / self.scale).astype(np.float32)
+        for i in (1, 2, 3):
+            x = x @ self.weights[f"fc{i}.weight"].T + self.weights[f"fc{i}.bias"]
+            if i < 3:
+                x = np.maximum(0, x)
         return x
 
-    def predict_outcome(
-        self,
-        daily_calories: float,
-        protein_g: float,
-        sleep_hours: float,
-        weight_kg: float,
-        age: int,
-        sex: str,
-        activity_level: str,
-    ) -> float:
-        row = [
-            float(daily_calories),
-            float(protein_g),
-            float(sleep_hours),
-            float(weight_kg),
-            float(age),
-            GENDER_MAP.get(sex.lower(), 1.0),
-            ACTIVITY_MAP.get(activity_level.lower(), 1.0),
-        ]
-        prediction = self._forward(np.array([row], dtype=np.float32))
-        return round(float(prediction[0][0]), 2)
-
-    def estimate_from_demographics(
-        self,
-        age: int,
-        sex: str,
-        weight_kg: float,
-        height_cm: float,
-        activity_level: str,
-        goal: str,
-        sleep_hours: float = 7.5,
-    ) -> dict:
-        sex_clean = sex.lower()
-        sex_offset = 5.0 if sex_clean == "male" else -161.0
-        bmr = (10.0 * weight_kg) + (6.25 * height_cm) - (5.0 * age) + sex_offset
-
-        multiplier = ACTIVITY_MULTIPLIERS.get(activity_level.lower(), 1.55)
-        tdee = bmr * multiplier
-
-        goal_info = GOAL_CONFIG.get(goal.lower(), GOAL_CONFIG["maintain"])
-        recommended_kcal = max(1200, round(tdee + goal_info["kcal_delta"]))
-        recommended_protein = round(weight_kg * goal_info["protein_per_kg"])
-
-        predicted_weight_change = self.predict_outcome(
-            daily_calories=recommended_kcal,
-            protein_g=recommended_protein,
-            sleep_hours=sleep_hours,
-            weight_kg=weight_kg,
-            age=age,
-            sex=sex_clean,
-            activity_level=activity_level,
-        )
-
-        return {
-            "bmr": round(bmr),
-            "tdee": round(tdee),
-            "goal_label": goal_info["label"],
-            "recommended_kcal": recommended_kcal,
-            "recommended_protein": recommended_protein,
-            "predicted_weight_change": predicted_weight_change,
-        }
-
-    def simulate_calorie_options(
-        self,
-        protein_g: float,
-        sleep_hours: float,
-        weight_kg: float,
-        age: int,
-        sex: str,
-        activity_level: str,
-        min_kcal: int = 1500,
-        max_kcal: int = 3750,
-        step_kcal: int = 250,
-    ) -> list[dict]:
-        calorie_grid = list(range(min_kcal, max_kcal + 1, step_kcal))
-        gender_val = GENDER_MAP.get(sex.lower(), 1.0)
-        activity_val = ACTIVITY_MAP.get(activity_level.lower(), 1.0)
-
-        batch = np.array(
-            [
-                [
-                    float(kcal),
-                    float(protein_g),
-                    float(sleep_hours),
-                    float(weight_kg),
-                    float(age),
-                    gender_val,
-                    activity_val,
-                ]
-                for kcal in calorie_grid
-            ],
-            dtype=np.float32,
-        )
-
-        predictions = self._forward(batch).flatten()
-        return [
-            {"calories": kcal, "predicted_value": round(float(pred), 2)}
-            for kcal, pred in zip(calorie_grid, predictions)
-        ]
+    def predict(self, sex, age, height_cm, weight_kg, duration_min, heart_rate, body_temp):
+        if sex not in GENDER_MAP:
+            raise ValueError("Invalid gender")
+        row = [GENDER_MAP[sex], age, height_cm, weight_kg, duration_min, heart_rate, body_temp]
+        if not np.isfinite(row).all() or min(row[1:]) <= 0:
+            raise ValueError("Enter finite positive measurements")
+        value = float(self._forward([row])[0, 0])
+        if not np.isfinite(value):
+            raise ValueError("Prediction is not finite")
+        return max(0.0, value)

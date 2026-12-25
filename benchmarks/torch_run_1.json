@@ -1,0 +1,20 @@
+{
+    "engine": "torch",
+    "baseline_memory_mib": 19.19921875,
+    "post_import_memory_mib": 195.8125,
+    "ready_memory_mib": 199.3515625,
+    "runtime_overhead_mib": 180.15234375,
+    "import_time_seconds": 1.7091079999991052,
+    "model_load_time_seconds": 0.005118099999890546,
+    "single_sample": {
+        "median_ms": 0.0307,
+        "mean_ms": 0.031592920000000003,
+        "p95_ms": 0.0345
+    },
+    "batch_1024": {
+        "median_ms": 3.121,
+        "mean_ms": 5.5924357,
+        "p95_ms": 25.519349999999996
+    },
+    "prediction": 77.83153533935547
+}

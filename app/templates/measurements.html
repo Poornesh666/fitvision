@@ -6,7 +6,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-5">
         <div>
             <h1 class="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Body &amp; Calorie Estimator</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Calculate goal calories, forecast weight change, and log muscle measurements.</p>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Calculate nutrition targets, estimate exercise calories, and log muscle measurements.</p>
         </div>
         {% if latest %}
         <div class="flex gap-2.5 text-xs tabular-nums">
@@ -33,8 +33,8 @@
     <!-- Demographic & Goal Calorie Estimator -->
     <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
         <div class="mb-4">
-            <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Calorie &amp; Weight-Change Estimator</h2>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400">Estimates daily intake from your biometrics and predicts expected weight change (kg).</p>
+            <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Daily Nutrition Calculator</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Formula-based daily intake estimates for adults.</p>
         </div>
 
         <form hx-post="/measurements/estimate"
@@ -74,7 +74,7 @@
             </div>
             <div>
                 <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Age</label>
-                <input type="number" name="age" required
+                <input type="number" name="age" min="18" max="100" required
                        value="{{ latest.age if latest else 22 }}"
                        class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
             </div>
@@ -86,11 +86,6 @@
                     <option value="female" {{ 'selected' if latest and latest.sex == 'female' else '' }}>Female</option>
                 </select>
             </div>
-            <div>
-                <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Avg Sleep (hrs)</label>
-                <input type="number" step="0.5" name="sleep_hours" value="7.5" required
-                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
-            </div>
             <div class="flex items-end">
                 <button type="submit"
                         class="w-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium py-2 px-4 rounded-lg transition text-sm">
@@ -100,6 +95,25 @@
         </form>
 
         <div id="prediction-result"></div>
+    </div>
+
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
+        <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Exercise Calorie Predictor</h2>
+        <p class="text-xs text-zinc-500 mb-4">PyTorch-trained ANN. Enter measured exercise values; estimates are not clinically validated.</p>
+        <form hx-post="/measurements/exercise-calories" hx-target="#exercise-result" class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <label class="text-xs">Gender<select name="sex" required class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm">
+                <option value="male" {{ 'selected' if latest and latest.sex == 'male' else '' }}>Male</option>
+                <option value="female" {{ 'selected' if latest and latest.sex == 'female' else '' }}>Female</option>
+            </select></label>
+            <label class="text-xs">Age<input type="number" name="age" min="18" max="100" step="1" value='{{ latest.age if latest else "" }}' required class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" /></label>
+            <label class="text-xs">Height (cm)<input type="number" name="height_cm" min="100" max="250" step="0.1" value='{{ latest.height_cm if latest else "" }}' required class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" /></label>
+            <label class="text-xs">Weight (kg)<input type="number" name="weight_kg" min="30" max="300" step="0.1" value='{{ latest.weight_kg if latest else "" }}' required class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" /></label>
+            <label class="text-xs">Duration (min)<input type="number" name="duration_min" min="0.1" max="30" step="0.1" value='' required class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" /></label>
+            <label class="text-xs">Heart rate (BPM)<input type="number" name="heart_rate" min="40" max="220" step="1" value='' required class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" /></label>
+            <label class="text-xs">Body temperature (°C)<input type="number" name="body_temp" min="36" max="42" step="0.1" value='' required class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" /></label>
+            <button type="submit" class="self-end bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 rounded-lg py-2 px-4 text-sm">Estimate Calories Burned</button>
+        </form>
+        <div id="exercise-result" aria-live="polite"></div>
     </div>
 
     <!-- Log New Check-In Form -->
@@ -136,7 +150,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Target Calories (kcal)</label>
-                    <input type="number" step="10" id="saved_predicted_calories" name="predicted_calories"
+                    <input type="number" step="1" id="saved_predicted_calories" name="predicted_calories"
                            value="{{ latest.predicted_calories|int if latest and latest.predicted_calories else '' }}"
                            placeholder="Optional"
                            class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />

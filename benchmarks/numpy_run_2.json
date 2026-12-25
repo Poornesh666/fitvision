@@ -1,0 +1,20 @@
+{
+    "engine": "numpy",
+    "baseline_memory_mib": 18.86328125,
+    "post_import_memory_mib": 29.4375,
+    "ready_memory_mib": 30.90625,
+    "runtime_overhead_mib": 12.04296875,
+    "import_time_seconds": 0.20711690000098315,
+    "model_load_time_seconds": 0.013900899999498506,
+    "single_sample": {
+        "median_ms": 0.027,
+        "mean_ms": 0.03148158,
+        "p95_ms": 0.0595
+    },
+    "batch_1024": {
+        "median_ms": 4.021750000000001,
+        "mean_ms": 9.3697438,
+        "p95_ms": 29.64408
+    },
+    "prediction": 77.83153533935547
+}
