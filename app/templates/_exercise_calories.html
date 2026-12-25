@@ -1,0 +1,7 @@
+<div class="mt-4 p-4 rounded-lg border border-zinc-200 dark:border-zinc-800">
+{% if error %}<p class="text-sm">{{ error }}</p>{% else %}
+<p class="text-xs text-zinc-500">Estimated exercise calories burned</p>
+<p class="text-2xl font-bold tabular-nums">{{ '%.2f'|format(calories) }} kcal</p>
+<p class="text-xs text-zinc-500">Dataset-trained estimate; actual energy expenditure may differ.</p>
+{% endif %}
+</div>

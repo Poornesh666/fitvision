@@ -1,16 +1,9 @@
 <div class="mt-5 p-5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-4">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4">
         <div>
             <p class="text-xs text-zinc-500 dark:text-zinc-400">Recommended Intake</p>
             <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-0.5">{{ daily_calories }} kcal/day</p>
             <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ goal_label }} &bull; {{ protein_g }}g protein</p>
-        </div>
-        <div>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400">Predicted Weight Change</p>
-            <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-0.5">
-                {{ '%+.2f kg'|format(direct_prediction) }}
-            </p>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Estimated change at target intake</p>
         </div>
         <div class="bg-white dark:bg-zinc-900 rounded-lg p-3 border border-zinc-200 dark:border-zinc-800 text-xs tabular-nums space-y-1">
             <div class="flex justify-between"><span class="text-zinc-500 dark:text-zinc-400">BMR:</span><span class="font-medium text-zinc-900 dark:text-zinc-100">{{ bmr }} kcal</span></div>
@@ -18,20 +11,9 @@
         </div>
     </div>
 
-    <div>
-        <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-2">Simulated weight change across intake levels:</p>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs tabular-nums">
-            {% for point in sweep %}
-            {% set is_selected = (point.calories - daily_calories)|abs <= 125 %}
-            <div class="p-2.5 rounded-lg border {{ 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950' if is_selected else 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100' }}">
-                <div class="{{ 'text-zinc-300 dark:text-zinc-600' if is_selected else 'text-zinc-500 dark:text-zinc-400' }}">{{ point.calories }} kcal</div>
-                <div class="font-semibold mt-0.5">{{ '%+.2f kg'|format(point.predicted_value) }}</div>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
+    <p class="text-xs text-zinc-500">General adult nutrition estimates, not personalized medical advice.</p>
 </div>
 <script>
-    const calInput = document.getElementById('saved_predicted_calories');
+    var calInput = document.getElementById('saved_predicted_calories');
     if (calInput) calInput.value = "{{ daily_calories }}";
 </script>

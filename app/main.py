@@ -19,7 +19,7 @@ from app.routers import auth, measurements, workouts, form_check, coach
 
 load_dotenv()
 
-MODEL_PATH = os.getenv("MODEL_PATH", "ml_artifacts/calorie_model.keras")
+MODEL_PATH = os.getenv("CALORIE_BURN_ARTIFACTS_DIR", "ml_artifacts/calorie_burn")
 SECRET_KEY = os.getenv("SECRET_KEY")
 IS_PRODUCTION = os.getenv("ENV", "development").lower() == "production"
 

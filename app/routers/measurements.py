@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
 from app.database import get_session
+from app.ml.predictor import estimate_nutrition
 from app.models import User, BodyMeasurement
 from app.security import get_current_user
 
@@ -75,51 +76,45 @@ def measurements_page(
 @router.post("/estimate")
 def estimate_goal_calories_htmx(
     request: Request,
-    age: int = Form(...),
+    age: int = Form(..., ge=18, le=100),
     sex: str = Form(...),
-    weight_kg: float = Form(...),
-    height_cm: float = Form(...),
+    weight_kg: float = Form(..., gt=0, le=300),
+    height_cm: float = Form(..., gt=0, le=250),
     activity_level: str = Form(...),
     goal: str = Form(...),
-    sleep_hours: float = Form(7.5),
+    user: User = Depends(get_current_user),
+):
+    try:
+        result = estimate_nutrition(age, sex, weight_kg, height_cm, activity_level, goal)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return templates.TemplateResponse(request, "_prediction_card.html", {
+        "daily_calories": result["recommended_kcal"],
+        "protein_g": result["recommended_protein"],
+        "bmr": result["bmr"], "tdee": result["tdee"], "goal_label": result["goal_label"],
+    })
+
+
+@router.post("/exercise-calories")
+def exercise_calories(
+    request: Request,
+    sex: str = Form(...),
+    age: int = Form(..., ge=18, le=100),
+    height_cm: float = Form(..., ge=100, le=250),
+    weight_kg: float = Form(..., ge=30, le=300),
+    duration_min: float = Form(..., gt=0, le=30),
+    heart_rate: float = Form(..., ge=40, le=220),
+    body_temp: float = Form(..., ge=36, le=42),
     user: User = Depends(get_current_user),
 ):
     predictor = request.app.state.calorie_predictor
     if predictor is None:
-        raise HTTPException(status_code=503, detail="ML model is currently unavailable.")
-
-    result = predictor.estimate_from_demographics(
-        age=age,
-        sex=sex,
-        weight_kg=weight_kg,
-        height_cm=height_cm,
-        activity_level=activity_level,
-        goal=goal,
-        sleep_hours=sleep_hours,
-    )
-
-    sweep = predictor.simulate_calorie_options(
-        protein_g=result["recommended_protein"],
-        sleep_hours=sleep_hours,
-        weight_kg=weight_kg,
-        age=age,
-        sex=sex,
-        activity_level=activity_level,
-    )
-
-    return templates.TemplateResponse(
-        request,
-        "_prediction_card.html",
-        {
-            "daily_calories": result["recommended_kcal"],
-            "protein_g": result["recommended_protein"],
-            "direct_prediction": result["predicted_weight_change"],
-            "bmr": result["bmr"],
-            "tdee": result["tdee"],
-            "goal_label": result["goal_label"],
-            "sweep": sweep,
-        },
-    )
+        return templates.TemplateResponse(request, "_exercise_calories.html", {"error": "Exercise model unavailable."})
+    try:
+        calories = predictor.predict(sex, age, height_cm, weight_kg, duration_min, heart_rate, body_temp)
+    except ValueError as exc:
+        return templates.TemplateResponse(request, "_exercise_calories.html", {"error": str(exc)})
+    return templates.TemplateResponse(request, "_exercise_calories.html", {"calories": calories})
 
 
 @router.post("")
