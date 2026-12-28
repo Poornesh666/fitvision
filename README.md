@@ -1,6 +1,6 @@
 # FitVision
 
-**Full-Stack AI Workout Logger, Neural Calorie & Weight-Change Simulator, Biomechanical Form Analyzer, and Context-Grounded AI Fitness Coach.**
+**Full-Stack AI Workout Logger, Neural Exercise Calorie Estimator, Biomechanical Form Analyzer, and Context-Grounded AI Fitness Coach.**
 
 Live Deployment: **[https://fitvision-ut6c.onrender.com](https://fitvision-ut6c.onrender.com)**
 
@@ -32,7 +32,7 @@ flowchart TB
     end
 
     subgraph Compute["ML, Computer Vision & GenAI Engines"]
-        NP["CaloriePredictor (Pure NumPy .npz Vectorized Batch)"]
+        NP["CaloriePredictor (NumPy weights + scaler)"]
         CV["CV Worker (OpenCV 640px/12fps + MediaPipe BlazePose FSM)"]
         LLM["CoachService (Context Assembler + Gemini 2.5 Flash)"]
     end
@@ -46,7 +46,7 @@ flowchart TB
     HTMX <-->|"HTTP / HTML Fragments"| MW
     AUTH <-->|"OAuth2 / User Lookup"| PG
     CORE <-->|"SQLModel CRUD"| PG
-    CORE -->|"N x 7 Float32 Matrix"| NP
+    CORE -->|"Seven exercise features"| NP
     FCR -->|"Queue BackgroundTasks"| CV
     FCR <-->|"Poll Progress (1s)"| RD
     CV -->|"SETEX Progress"| RD
@@ -59,23 +59,76 @@ flowchart TB
 
 ### Core Request & Data Flows
 
-1. **Authentication & Tenant Isolation:** Users sign in via Google OpenID Connect (`Authlib`) or local `bcrypt` credentials. FastAPI issues a signed `HttpOnly`, `SameSite=Lax` session cookie, and every database query enforces `user_id` ownership filtering.
-2. **Synchronous CRUD & Vectorized ML Inference:** Workout sessions, sets, and body measurements persist in **Supabase PostgreSQL** (`pool_pre_ping=True`, `pool_recycle=300`). Calorie simulations pack 10 candidate intakes into a single `(10, 7)` `float32` matrix evaluated by the preloaded pure-**NumPy** neural network (`ml_artifacts/calorie_weights.npz`) and return an HTMX HTML partial.
-3. **Asynchronous Computer Vision Pipeline (Request–Acknowledge–Poll):** Uploading a lift video saves the raw file, inserts a `processing` record in PostgreSQL, queues a FastAPI background worker, and returns a `303` redirect in `< 200 ms`. The worker downscales frames (`640px` max edge, `~12 FPS` stride), tracks joint angles via **MediaPipe BlazePose** and a `50°` hysteresis FSM, streams progress to **Upstash Redis** (`SETEX`), and writes the annotated `.webm` overlay plus structured `metrics_json` back to PostgreSQL while HTMX polls `/form-check/{id}/card` every `1s`.
-4. **Context-Grounded 2-Way AI Coach:** Each message sent to `/coach/message` triggers `CoachService` to assemble the athlete's latest body metrics, recent logged sets, and compact `~150-token` CV telemetry JSON from PostgreSQL alongside the last 12 conversation turns from Redis (`RPUSH` + `LTRIM` + `EXPIRE`), grounding **Gemini 2.5 Flash** (`google-genai`) without raw-video token overhead.
+1. **Authentication & Tenant Isolation:** Users sign in via Google OpenID Connect (`Authlib`) or local `bcrypt` credentials. FastAPI issues a signed `HttpOnly`, `SameSite=Lax` session cookie, and user-owned records are filtered by `user_id`.
+2. **Synchronous CRUD & ML Inference:** Workout sessions, sets and body measurements persist in PostgreSQL. The calorie estimator standardizes seven exercise features and runs a preloaded PyTorch-trained ANN using NumPy. A separate formula-based calculator estimates BMR, TDEE, daily calorie targets and protein requirements.
+3. **Asynchronous Computer Vision Pipeline (Request–Acknowledge–Poll):** Uploading a lift video saves the raw file, inserts a `processing` record in PostgreSQL, queues a FastAPI background worker, and returns a `303` redirect without waiting for video analysis. The worker downscales frames (`640px` max edge, `~12 FPS` stride), tracks joint angles via **MediaPipe BlazePose** and a `50°` hysteresis FSM, streams progress to **Upstash Redis** (`SETEX`), and writes the annotated `.webm` overlay plus structured `metrics_json` back to PostgreSQL while HTMX polls `/form-check/{id}/card` every `1s`.
+4. **Context-Grounded 2-Way AI Coach:** Each message sent to `/coach/message` triggers `CoachService` to assemble the athlete's latest body metrics, recent logged sets, and compact structured CV telemetry JSON from PostgreSQL alongside the last 12 conversation turns from Redis (`RPUSH` + `LTRIM` + `EXPIRE`), grounding **Gemini 2.5 Flash** (`google-genai`) without raw-video token overhead.
 
 ---
 
 ## Production Engineering & Optimizations
 
-| Challenge | Engineering Solution | Impact |
+| Challenge | Engineering Solution | Benefit |
 | :--- | :--- | :--- |
-| **512 MB Container Memory Ceiling** | Exported Keras 3 `Normalization` statistics and `Dense` weights to `.npz` + `.json` and implemented a pure NumPy forward pass (`app/ml/predictor.py`). | Reduced baseline RAM from `~420 MB` to `~115 MB` with zero training-serving skew. |
-| **HTTP Timeouts on Video Uploads** | Split inference into Request–Acknowledge–Poll: `POST` queues FastAPI `BackgroundTasks` and returns `303` in `sub-200 ms` while HTMX polls `/card` every `1s`. | Prevented reverse-proxy `504` timeouts and added live percentage feedback. |
-| **CPU Video Encoding Latency** | Downscaled frames to a `640px` longest edge (`cv2.INTER_AREA`) and sampled at `~12 FPS` temporal stride before BlazePose inference. | Sped up video processing `~3x–5x` while preserving joint-angle accuracy. |
-| **False Reps During Pauses/Jitter** | Built a two-state Finite State Machine (`TOP` $\rightarrow$ `BOTTOM` `< 105°`, `BOTTOM` $\rightarrow$ `TOP` `> 155°`) with dominant-side visibility selection. | Created a `50°` hysteresis deadband that avoids pause double-counts. |
-| **Database Lock Contention** | Separated durable storage (Supabase PostgreSQL with `pool_pre_ping`) from high-frequency ephemeral state (Upstash Redis `SETEX` & `RPUSH`/`LTRIM`). | Eliminated DB write churn during live progress polling and bounded chat history to 12 turns. |
-| **LLM Video Latency & Hallucinations** | Passed deterministic CV telemetry JSON (`~150 tokens`) instead of raw 30 FPS video frames into Gemini 2.5 Flash. | Delivered grounded biomechanical feedback in `~1–2s` at minimal token cost. |
+| ML runtime overhead | Export PyTorch weights, biases and scaler parameters to `.npz`; implement the forward pass in NumPy. | Avoids the PyTorch runtime during serving; numerical equivalence verified in the notebook. |
+| Repeated model loading | Load and validate model artifacts in the FastAPI lifespan handler. | Reuses the predictor across requests within each worker. |
+| Long-running video requests | Use FastAPI `BackgroundTasks`, a 303 redirect and HTMX polling. | Returns control to the browser before analysis completes. |
+| CPU video processing | Resize frames and sample at approximately 12 FPS before pose inference. | Reduces the number and size of processed frames. |
+| False repetition counts | Use a two-state finite state machine with hysteresis and dominant-side visibility selection. | Reduces duplicate counts caused by pauses and landmark jitter. |
+| Temporary state updates | Store job progress and bounded chat history in Redis with expiration. | Separates ephemeral state from durable relational records. |
+| LLM context overhead | Provide structured biomechanics metrics and recent training logs to Gemini instead of raw video. | Supplies relevant context without transmitting video frames to the LLM. |
+
+## Machine Learning: Exercise Calorie Prediction
+
+Training and experiments are documented in [`FitVision_PyTorch.ipynb`](FitVision_PyTorch.ipynb).
+
+- **Dataset:** [Calories Burnt Prediction](https://www.kaggle.com/datasets/ruchikakumbhar/calories-burnt-prediction), 15,000 records.
+- **Features:** Gender, age, height, weight, exercise duration, heart rate and body temperature.
+- **Split:** 70% training (10,500), 15% validation (2,250), 15% test (2,250).
+- **Preprocessing:** Gender encoding and StandardScaler fitted on training data only.
+- **Architecture:** Fully connected regression ANN, `7 → 128 → 64 → 1`, with ReLU hidden activations and a linear output.
+- **Training:** MSE loss; optimizer and regularization experiments; selected L2-regularized model.
+
+### Recorded evaluation results
+
+| Metric | Final test set |
+| --- | ---: |
+| MAE (kcal) | 0.340591 |
+| MSE (kcal²) | 0.220406 |
+| RMSE (kcal) | 0.469474 |
+| R² | 0.999945 |
+
+These are recorded notebook results on the dataset split, not evidence of clinical or real-world accuracy. The notebook reports one duplicate feature row; future evaluation should remove duplicates before splitting and validate on independent data.
+
+### Lightweight NumPy inference
+
+```mermaid
+flowchart LR
+    A[PyTorch training] --> B[Export weights and biases]
+    A --> C[Export scaler mean and scale]
+    B --> D[NumPy predictor]
+    C --> D
+    E[Seven raw features] --> D
+    D --> F[Standardize inputs]
+    F --> G[Dense + ReLU]
+    G --> H[Dense + ReLU]
+    H --> I[Linear output]
+    I --> J[Estimated exercise calories]
+```
+
+The predictor implements `X @ W.T + b` and ReLU directly in NumPy. It validates artifact shapes and finite values, applies the exported scaler, and clamps negative calorie predictions to zero. No PyTorch runtime is required by the predictor.
+
+| PyTorch vs. NumPy (recorded notebook comparison) | Result |
+| --- | ---: |
+| Maximum absolute difference | 3.0517578e-05 |
+| Mean absolute difference | 3.905402e-06 |
+| `np.allclose(atol=1e-4, rtol=1e-5)` | True |
+
+The comparison uses standardized test inputs. Current end-to-end memory and latency savings have not been re-benchmarked.
+
+### Nutrition estimation
+
+Daily nutrition targets are calculated separately using the Mifflin–St Jeor BMR equation, activity multipliers, goal-specific calorie adjustments and body-weight-based protein targets. These calculations do not use the ANN.
 
 ---
 
@@ -84,7 +137,8 @@ flowchart TB
 - **Backend:** Python 3.11, FastAPI, Uvicorn, SQLModel (SQLAlchemy), Psycopg 3
 - **Databases & Caching:** PostgreSQL (Supabase), Redis (Upstash)
 - **Frontend:** Jinja2 Templates, Tailwind CSS, HTMX, Chart.js
-- **ML & Computer Vision:** NumPy, MediaPipe BlazePose, OpenCV (`opencv-python-headless`)
+- **ML Training:** PyTorch, scikit-learn, pandas
+- **ML Inference & Computer Vision:** NumPy, MediaPipe BlazePose, OpenCV (`opencv-python-headless`)
 - **Generative AI:** Google Gen AI SDK (`google-genai`, `gemini-2.5-flash`)
 - **Auth & Deployment:** Authlib, `bcrypt`, Starlette Sessions, Docker, Render
 
@@ -95,10 +149,12 @@ flowchart TB
 ```text
 fitvision/
 ├── Dockerfile                      # Production container configuration
-├── requirements.txt                # Slim runtime dependencies (pure NumPy, no TensorFlow)
+├── requirements.txt                # Runtime dependencies (required; not in supplied archive)
+├── FitVision_PyTorch.ipynb          # Training, experiments and evaluation
 ├── ml_artifacts/
-│   ├── calorie_arch.json           # Exported neural network layer topology
-│   └── calorie_weights.npz         # Exported normalization stats & dense weights
+│   └── calorie_burn/
+│       ├── calorie_weights.npz     # PyTorch dense weights and biases
+│       └── scaler.npz              # Training feature mean and scale
 └── app/
     ├── main.py                     # FastAPI app, lifespan model loader, middleware & /health
     ├── database.py                 # PostgreSQL/SQLite engine, connection pooling & session DI
@@ -107,7 +163,7 @@ fitvision/
     ├── cv_engine/
     │   └── analyzer.py             # MediaPipe pose tracking, vector angles, FSM & video overlay
     ├── ml/
-    │   └── predictor.py            # Pure NumPy neural forward pass & BMR/TDEE simulator
+    │   └── predictor.py            # NumPy ANN inference & formula-based nutrition estimates
     ├── services/
     │   ├── redis_store.py          # Upstash Redis progress tracking, chat window & RAM fallback
     │   └── coach_service.py        # PostgreSQL + CV JSON context assembler & Gemini 2.5 client
@@ -139,6 +195,7 @@ fitvision/
    ```
 
 2. **Install dependencies:**
+   Ensure `requirements.txt` is present in your checkout. It is required by the Dockerfile but was absent from the supplied source archive.
    ```bash
    pip install -r requirements.txt
    ```
@@ -168,6 +225,15 @@ fitvision/
 
 ---
 
+## Limitations & Future Improvements
+
+- Calorie and nutrition estimates are informational, not medical advice.
+- Pose analysis depends on camera angle, visibility and video quality.
+- FastAPI background tasks are in-process, not a durable distributed job queue; a worker restart can interrupt analysis.
+- Local uploaded media and in-memory Redis fallback are not shared across replicas. Object storage and a dedicated task queue would support horizontal scaling.
+- AI coaching can produce inaccurate recommendations despite contextual grounding.
+- Re-benchmark production RAM, request latency and video throughput on the current implementation.
+
 ## License
 
-MIT License
+MIT (as stated in the original README; confirm the repository includes the license file).
