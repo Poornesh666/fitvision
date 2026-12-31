@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{% block title %}FitVision{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
     <script>
@@ -32,48 +32,85 @@
             }
         }
     </script>
+    <style>
+        html {
+            -webkit-text-size-adjust: 100%;
+            scroll-behavior: smooth;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: clip;
+        }
+        button, a, input, select, textarea {
+            touch-action: manipulation;
+        }
+        /* Prevent iOS Safari auto-zoom on form input focus while keeping desktop text-sm */
+        @media (max-width: 639px) {
+            input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+            select,
+            textarea {
+                font-size: 16px !important;
+            }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        .mobile-nav-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        @media (max-width: 767px) {
+            .mobile-footer-safe {
+                margin-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+            }
+        }
+    </style>
 </head>
 <body class="bg-[#F9FAFB] dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100 min-h-screen flex flex-col font-sans antialiased transition-colors duration-150">
     {% if user %}
     {% set path = request.url.path %}
-    <nav class="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-            <a href="/dashboard" class="text-base font-bold tracking-tight text-zinc-900 dark:text-white">
+    <nav class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-3 sm:gap-4">
+            <a href="/dashboard" class="text-base font-bold tracking-tight text-zinc-900 dark:text-white shrink-0">
                 FitVision
             </a>
 
-            <div class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm">
+            <!-- Desktop Navigation -->
+            <div class="hidden md:flex items-center gap-1 sm:gap-2 text-xs sm:text-sm">
                 <a href="/dashboard"
-                   class="px-3 py-1.5 rounded-md transition {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/dashboard') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
+                   class="px-3 py-1.5 rounded-md transition whitespace-nowrap {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/dashboard') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
                     Dashboard
                 </a>
                 <a href="/workouts"
-                   class="px-3 py-1.5 rounded-md transition {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/workouts') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
+                   class="px-3 py-1.5 rounded-md transition whitespace-nowrap {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/workouts') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
                     Workouts
                 </a>
                 <a href="/measurements"
-                   class="px-3 py-1.5 rounded-md transition {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/measurements') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
+                   class="px-3 py-1.5 rounded-md transition whitespace-nowrap {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/measurements') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
                     Body &amp; Calories
                 </a>
                 <a href="/form-check"
-                   class="px-3 py-1.5 rounded-md transition {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/form-check') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
+                   class="px-3 py-1.5 rounded-md transition whitespace-nowrap {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/form-check') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
                     Form Check
                 </a>
                 <a href="/coach"
-                   class="px-3 py-1.5 rounded-md transition {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/coach') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
+                   class="px-3 py-1.5 rounded-md transition whitespace-nowrap {{ 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 font-medium' if path.startswith('/coach') else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800' }}">
                     AI Coach
                 </a>
-
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
                 <span class="hidden md:inline text-xs text-zinc-500 dark:text-zinc-400 truncate max-w-[130px] mr-1">
                     {{ user.full_name }}
                 </span>
 
                 <!-- Theme Toggle Button -->
                 <button type="button" onclick="toggleTheme()" aria-label="Toggle theme"
-                        class="p-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+                        class="p-2 md:p-1.5 rounded-lg md:rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 active:scale-95 transition">
                     <!-- Sun icon (shown in dark mode) -->
                     <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
@@ -86,20 +123,62 @@
 
                 <form action="/auth/logout" method="post" class="inline">
                     <button type="submit"
-                            class="text-xs px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+                            class="text-xs px-3 md:px-2.5 py-2 md:py-1.5 rounded-lg md:rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-800 active:scale-95 transition whitespace-nowrap">
                         Sign out
                     </button>
                 </form>
             </div>
         </div>
     </nav>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation"
+         class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 mobile-nav-safe">
+        <div class="grid grid-cols-5 h-16 px-1">
+            <a href="/dashboard"
+               class="flex flex-col items-center justify-center gap-1 rounded-lg my-1 mx-0.5 text-[10px] font-medium transition active:scale-95 {{ 'text-zinc-900 dark:text-white bg-zinc-100 dark:bg-zinc-800/80' if path.startswith('/dashboard') else 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' }}">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="{{ '2.2' if path.startswith('/dashboard') else '1.75' }}" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+                </svg>
+                <span class="whitespace-nowrap">Dashboard</span>
+            </a>
+            <a href="/workouts"
+               class="flex flex-col items-center justify-center gap-1 rounded-lg my-1 mx-0.5 text-[10px] font-medium transition active:scale-95 {{ 'text-zinc-900 dark:text-white bg-zinc-100 dark:bg-zinc-800/80' if path.startswith('/workouts') else 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' }}">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="{{ '2.2' if path.startswith('/workouts') else '1.75' }}" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/>
+                </svg>
+                <span class="whitespace-nowrap">Workouts</span>
+            </a>
+            <a href="/measurements" aria-label="Body and Calories"
+               class="flex flex-col items-center justify-center gap-1 rounded-lg my-1 mx-0.5 text-[10px] font-medium transition active:scale-95 {{ 'text-zinc-900 dark:text-white bg-zinc-100 dark:bg-zinc-800/80' if path.startswith('/measurements') else 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' }}">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="{{ '2.2' if path.startswith('/measurements') else '1.75' }}" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+                <span class="whitespace-nowrap">Body</span>
+            </a>
+            <a href="/form-check"
+               class="flex flex-col items-center justify-center gap-1 rounded-lg my-1 mx-0.5 text-[10px] font-medium transition active:scale-95 {{ 'text-zinc-900 dark:text-white bg-zinc-100 dark:bg-zinc-800/80' if path.startswith('/form-check') else 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' }}">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="{{ '2.2' if path.startswith('/form-check') else '1.75' }}" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+                </svg>
+                <span class="whitespace-nowrap">Form Check</span>
+            </a>
+            <a href="/coach"
+               class="flex flex-col items-center justify-center gap-1 rounded-lg my-1 mx-0.5 text-[10px] font-medium transition active:scale-95 {{ 'text-zinc-900 dark:text-white bg-zinc-100 dark:bg-zinc-800/80' if path.startswith('/coach') else 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' }}">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="{{ '2.2' if path.startswith('/coach') else '1.75' }}" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                <span class="whitespace-nowrap">AI Coach</span>
+            </a>
+        </div>
+    </nav>
     {% endif %}
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-4 text-center text-xs text-zinc-400 dark:text-zinc-500">
+    <footer class="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-4 {{ 'mobile-footer-safe' if user else '' }} text-center text-xs text-zinc-400 dark:text-zinc-500">
         FitVision &mdash; Training Log &amp; Calorie Estimator
     </footer>
 

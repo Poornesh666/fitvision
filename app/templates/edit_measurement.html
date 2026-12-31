@@ -2,50 +2,50 @@
 {% block title %}Edit Check-In — FitVision{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-    <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
+<div class="space-y-5 sm:space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-4">
         <div>
             <h1 class="text-xl font-bold text-zinc-900 dark:text-white">Edit Check-In</h1>
             <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Recorded {{ entry.recorded_at.strftime('%Y-%m-%d %H:%M') }}</p>
         </div>
-        <a href="/measurements" class="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white">&larr; Back to measurements</a>
+        <a href="/measurements" class="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white py-1 shrink-0">&larr; Back to measurements</a>
     </div>
 
     <form action="/measurements/{{ entry.id }}/edit" method="post"
-          class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-6">
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+          class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6 space-y-5 sm:space-y-6">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
             <div>
                 <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Age</label>
-                <input type="number" name="age" value="{{ entry.age }}" required
-                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm tabular-nums" />
+                <input type="number" inputmode="numeric" name="age" value="{{ entry.age }}" required
+                       class="w-full px-3 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
             </div>
             <div>
                 <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Sex</label>
                 <select name="sex" required
-                        class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm">
+                        class="w-full px-3 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm">
                     <option value="male" {{ 'selected' if entry.sex == 'male' else '' }}>Male</option>
                     <option value="female" {{ 'selected' if entry.sex == 'female' else '' }}>Female</option>
                 </select>
             </div>
             <div>
                 <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Weight (kg)</label>
-                <input type="number" step="0.1" name="weight_kg" value="{{ entry.weight_kg }}" required
-                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm tabular-nums" />
+                <input type="number" step="0.1" inputmode="decimal" name="weight_kg" value="{{ entry.weight_kg }}" required
+                       class="w-full px-3 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
             </div>
             <div>
                 <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Height (cm)</label>
-                <input type="number" step="0.1" name="height_cm" value="{{ entry.height_cm }}" required
-                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm tabular-nums" />
+                <input type="number" step="0.1" inputmode="decimal" name="height_cm" value="{{ entry.height_cm }}" required
+                       class="w-full px-3 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
             </div>
-            <div>
+            <div class="col-span-2 md:col-span-1">
                 <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Target Calories (kcal)</label>
-                <input type="number" step="10" name="predicted_calories"
+                <input type="number" step="10" inputmode="numeric" name="predicted_calories"
                        value="{{ entry.predicted_calories|int if entry.predicted_calories else '' }}"
-                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm tabular-nums" />
+                       class="w-full px-3 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
             </div>
         </div>
 
-        <div class="border-t border-zinc-200 dark:border-zinc-800 pt-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div class="border-t border-zinc-200 dark:border-zinc-800 pt-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
             {% set muscle_fields = [
                 ("neck_cm", "Neck", entry.neck_cm), ("shoulders_cm", "Shoulders", entry.shoulders_cm),
                 ("chest_cm", "Chest", entry.chest_cm), ("waist_cm", "Waist", entry.waist_cm),
@@ -57,16 +57,16 @@
             {% for field_name, label, val in muscle_fields %}
             <div>
                 <label class="block text-xs text-zinc-600 dark:text-zinc-400 mb-1">{{ label }} (cm)</label>
-                <input type="number" step="0.1" name="{{ field_name }}"
+                <input type="number" step="0.1" inputmode="decimal" name="{{ field_name }}"
                        value="{{ val if val is not none else '' }}"
-                       class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm tabular-nums" />
+                       class="w-full px-3 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
             </div>
             {% endfor %}
         </div>
 
         <div class="flex justify-end">
             <button type="submit"
-                    class="bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium px-5 py-2.5 rounded-lg text-sm">
+                    class="w-full sm:w-auto bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium px-5 py-2.5 rounded-lg active:scale-[0.98] transition text-sm">
                 Save Changes
             </button>
         </div>

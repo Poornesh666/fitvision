@@ -2,18 +2,18 @@
 {% block title %}Edit Form Audit — FitVision{% endblock %}
 
 {% block content %}
-<div class="max-w-xl mx-auto space-y-6">
-    <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
+<div class="max-w-xl mx-auto space-y-5 sm:space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-4">
         <h1 class="text-xl font-bold text-zinc-900 dark:text-white">Edit Form Audit</h1>
-        <a href="/form-check" class="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white">&larr; Cancel</a>
+        <a href="/form-check" class="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white py-1 shrink-0">&larr; Cancel</a>
     </div>
 
     <form action="/form-check/{{ record.id }}/edit" method="post"
-          class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+          class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6 space-y-4">
         <div>
             <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Exercise</label>
             <select name="exercise_name" required
-                    class="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm">
+                    class="w-full px-3.5 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm">
                 {% for ex in exercises %}
                 <option value="{{ ex }}" {{ 'selected' if record.exercise_name == ex else '' }}>{{ ex }}</option>
                 {% endfor %}
@@ -23,17 +23,17 @@
         <div>
             <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Notes</label>
             <input type="text" name="user_notes" value="{{ record.user_notes or '' }}"
-                   class="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm" />
+                   class="w-full px-3.5 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm" />
         </div>
 
-        <label class="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 pt-1">
-            <input type="checkbox" name="reanalyze" value="yes" class="rounded border-zinc-300 dark:border-zinc-700" />
-            Re-run MediaPipe &amp; OpenCV biomechanics analysis on original media
+        <label class="flex items-start gap-2.5 text-xs text-zinc-600 dark:text-zinc-400 pt-1 cursor-pointer">
+            <input type="checkbox" name="reanalyze" value="yes" class="mt-0.5 shrink-0 rounded border-zinc-300 dark:border-zinc-700" />
+            <span>Re-run MediaPipe &amp; OpenCV biomechanics analysis on original media</span>
         </label>
 
         <div class="flex justify-end pt-2">
             <button type="submit"
-                    class="px-5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-sm">
+                    class="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-sm active:scale-[0.98] transition">
                 Save Changes
             </button>
         </div>
