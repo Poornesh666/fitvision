@@ -1,7 +1,7 @@
-<div class="mt-4 p-4 rounded-lg border border-zinc-200 dark:border-zinc-800">
-{% if error %}<p class="text-sm">{{ error }}</p>{% else %}
-<p class="text-xs text-zinc-500">Estimated exercise calories burned</p>
-<p class="text-2xl font-bold tabular-nums">{{ '%.2f'|format(calories) }} kcal</p>
-<p class="text-xs text-zinc-500">Dataset-trained estimate; actual energy expenditure may differ.</p>
+<div class="mt-4 p-3.5 sm:p-4 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-1">
+{% if error %}<p class="text-sm text-zinc-800 dark:text-zinc-200">{{ error }}</p>{% else %}
+<p class="text-xs text-zinc-500 dark:text-zinc-400">Estimated exercise calories burned</p>
+<p class="text-2xl font-bold tabular-nums text-zinc-900 dark:text-white">{{ '%.2f'|format(calories) }} kcal</p>
+<p class="text-xs text-zinc-500 dark:text-zinc-400">Dataset-trained estimate; actual energy expenditure may differ.</p>
 {% endif %}
 </div>

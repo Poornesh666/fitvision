@@ -5,82 +5,84 @@
 {% set w_labels = weight_labels | default([]) %}
 {% set w_values = weight_values | default([]) %}
 
-<div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-5">
-        <div>
-            <h1 class="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Overview</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Signed in as {{ user.full_name }} ({{ user.email }})</p>
+<div class="space-y-5 sm:space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4 sm:pb-5">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Overview</h1>
+            <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5 break-words">Signed in as {{ user.full_name }} ({{ user.email }})</p>
         </div>
-        <div class="flex items-center gap-2.5">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
             <a href="/measurements"
-               class="px-3.5 py-2 rounded-lg bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-sm font-medium transition">
+               class="text-center px-3.5 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-sm font-medium active:scale-[0.98] transition whitespace-nowrap">
                 Log Check-In
             </a>
             <a href="/workouts"
-               class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-sm font-medium transition">
+               class="text-center px-4 py-2.5 sm:py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-sm font-medium active:scale-[0.98] transition whitespace-nowrap">
                 + New Workout
             </a>
         </div>
     </div>
 
     <!-- Stat Strip -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-5">
             <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Current Weight</p>
-            <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
+            <p class="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
                 {{ (latest_measurement.weight_kg ~ ' kg') if latest_measurement else 'No data' }}
             </p>
-            <a href="/measurements" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-3 underline underline-offset-2">
+            <a href="/measurements" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-2.5 sm:mt-3 underline underline-offset-2">
                 Update body metrics
             </a>
         </div>
 
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-5">
             <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Target Daily Calories</p>
-            <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
+            <p class="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
                 {{ (latest_measurement.predicted_calories|int ~ ' kcal') if latest_measurement and latest_measurement.predicted_calories else 'Not set' }}
             </p>
-            <a href="/measurements" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-3 underline underline-offset-2">
+            <a href="/measurements" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-2.5 sm:mt-3 underline underline-offset-2">
                 Estimate from goals
             </a>
         </div>
 
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
-            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Workouts Logged</p>
-            <p class="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1.5">
-                {{ total_workouts }}
-                {% if total_volume_kg is defined and total_volume_kg > 0 %}
-                <span class="text-xs font-normal text-zinc-400">({{ total_volume_kg }} kg total)</span>
-                {% endif %}
-            </p>
-            <a href="/workouts" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white mt-3 underline underline-offset-2">
+        <div class="col-span-2 sm:col-span-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-5 flex sm:block items-center justify-between gap-3">
+            <div>
+                <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Workouts Logged</p>
+                <p class="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tabular-nums mt-1 sm:mt-1.5">
+                    {{ total_workouts }}
+                    {% if total_volume_kg is defined and total_volume_kg > 0 %}
+                    <span class="text-xs font-normal text-zinc-400">({{ total_volume_kg }} kg total)</span>
+                    {% endif %}
+                </p>
+            </div>
+            <a href="/workouts" class="inline-block text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white sm:mt-3 underline underline-offset-2 shrink-0">
                 Open workout log
             </a>
         </div>
     </div>
 
     <!-- Progress Chart & Muscle Summary -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
-            <div class="mb-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6">
+            <div class="mb-3 sm:mb-4">
                 <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Body Weight History</h2>
                 <p class="text-xs text-zinc-500 dark:text-zinc-400">Recorded check-ins over time (kg)</p>
             </div>
             {% if w_labels|length > 0 %}
-            <div class="h-56">
+            <div class="h-48 sm:h-56">
                 <canvas id="weightChart"></canvas>
             </div>
             {% else %}
-            <div class="h-56 flex items-center justify-center border border-dashed border-zinc-200 dark:border-zinc-800 rounded-lg text-xs text-zinc-400">
+            <div class="h-48 sm:h-56 flex items-center justify-center border border-dashed border-zinc-200 dark:border-zinc-800 rounded-lg text-xs text-zinc-400 px-4 text-center">
                 Log a body check-in to plot your weight progression.
             </div>
             {% endif %}
         </div>
 
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 flex flex-col justify-between">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6 flex flex-col justify-between">
             <div>
                 <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">Latest Measurements</h2>
-                <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Most recent check-in (cm)</p>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-3 sm:mb-4">Most recent check-in (cm)</p>
                 {% if latest_measurement %}
                 <dl class="space-y-2.5 text-sm tabular-nums">
                     <div class="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
@@ -105,7 +107,7 @@
                 {% endif %}
             </div>
             <a href="/measurements"
-               class="mt-6 block text-center py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition">
+               class="mt-5 sm:mt-6 block text-center py-2.5 sm:py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition">
                 View all check-ins
             </a>
         </div>

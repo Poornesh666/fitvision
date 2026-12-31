@@ -1,26 +1,26 @@
-<div class="set-row grid grid-cols-12 gap-2 items-center">
-    <div class="col-span-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 pl-2">
-        Set
+<div class="set-row grid grid-cols-12 gap-1.5 sm:gap-2 items-center">
+    <div class="col-span-1 sm:col-span-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 text-center sm:text-left sm:pl-2">
+        <span class="sm:hidden">&bull;</span><span class="hidden sm:inline">Set</span>
     </div>
-    <div class="col-span-3">
-        <input type="number" step="0.5" min="0" name="weight_{{ block_id }}" placeholder="kg" required
+    <div class="col-span-4 sm:col-span-3">
+        <input type="number" step="0.5" min="0" inputmode="decimal" name="weight_{{ block_id }}" placeholder="kg" required
                value="{{ set_item.weight_kg if set_item else '' }}"
-               class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
+               class="w-full px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
     </div>
     <div class="col-span-3">
-        <input type="number" min="1" name="reps_{{ block_id }}" placeholder="Reps" required
+        <input type="number" min="1" inputmode="numeric" name="reps_{{ block_id }}" placeholder="Reps" required
                value="{{ set_item.reps if set_item else '' }}"
-               class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
+               class="w-full px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
     </div>
     <div class="col-span-3">
-        <input type="number" step="0.5" min="1" max="10" name="rpe_{{ block_id }}" placeholder="Opt"
+        <input type="number" step="0.5" min="1" max="10" inputmode="decimal" name="rpe_{{ block_id }}" placeholder="Opt"
                value="{{ set_item.rpe if set_item and set_item.rpe is not none else '' }}"
-               class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
+               class="w-full px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-400 focus:outline-none text-sm tabular-nums" />
     </div>
     <div class="col-span-1 flex justify-end">
         <button type="button" onclick="this.closest('.set-row').remove()"
                 title="Remove set"
-                class="text-zinc-400 hover:text-red-600 dark:hover:text-red-400 text-sm px-2 py-1 rounded">
+                class="w-7 h-7 sm:w-auto sm:h-auto flex items-center justify-center text-zinc-400 hover:text-red-600 dark:hover:text-red-400 text-base sm:text-sm sm:px-2 sm:py-1 rounded">
             &times;
         </button>
     </div>
